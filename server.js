@@ -360,6 +360,7 @@ async function initDb() {
     ALTER TABLE user_game_lists ADD COLUMN IF NOT EXISTS sort_order INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE custom_game_meta ADD COLUMN IF NOT EXISTS labels_json TEXT;
     ALTER TABLE game_external_ratings ADD COLUMN IF NOT EXISTS mc_version INTEGER DEFAULT 1;
+    ALTER TABLE reviews ADD COLUMN IF NOT EXISTS ach_updated_at BIGINT DEFAULT 0;
   `);
   console.log('Облачная база PostgreSQL подключена и таблицы готовы.');
   // Backfill achievements for existing reviews in background
@@ -1480,6 +1481,9 @@ async function hydrateReviews() {
 app.get('/api/reviews', requireAuth, async (req, res) => {
   try {
     res.json({ reviews: await hydrateReviews() });
+    if (req.user && req.user.steam_id) {
+      refreshUserAchievementsInBg(req.user.steam_id).catch(() => {});
+    }
   } catch (err) {
     res.status(500).json({ error: 'Ошибка загрузки ленты' });
   }
@@ -1542,7 +1546,7 @@ app.post('/api/reviews', requireAuth, async (req, res) => {
     if (numAppId > 0) {
       enrichTasks.push(
         fetchSteamAchievements(uid, numAppId).then(ach => {
-          if (ach) return pool.query('UPDATE reviews SET ach_unlocked = $1, ach_total = $2 WHERE id = $3', [ach.unlocked, ach.total, id]);
+          if (ach) return pool.query('UPDATE reviews SET ach_unlocked = $1, ach_total = $2, ach_updated_at = $3 WHERE id = $4', [ach.unlocked, ach.total, Date.now(), id]);
         }).catch(() => {}),
         ensureGameTags(numAppId).catch(() => {})
       );
@@ -1792,6 +1796,91 @@ app.delete('/api/comments/:id', requireAuth, async (req, res) => {
     res.status(500).json({ error: 'Ошибка удаления комментария' });
   }
 });
+
+function broadcastSseEvent(payload) {
+  const line = `data: ${JSON.stringify(payload)}\n\n`;
+  for (const set of notifClients.values()) {
+    for (const res of set) {
+      try { res.write(line); } catch {}
+    }
+  }
+}
+
+const userAchLastCheck = new Map();
+const userAchInFlight = new Set();
+
+async function refreshUserAchievementsInBg(steamId, force = false) {
+  if (!STEAM_API_KEY || !steamId) return;
+  const now = Date.now();
+  const COOLDOWN_MS = 15 * 60 * 1000;
+  if (!force && (now - (userAchLastCheck.get(steamId) || 0)) < COOLDOWN_MS) return;
+  if (userAchInFlight.has(steamId)) return;
+  userAchInFlight.add(steamId);
+  userAchLastCheck.set(steamId, now);
+  try {
+    const staleCutoff = now - COOLDOWN_MS;
+    const platCutoff = now - (7 * 24 * 60 * 60 * 1000);
+    const { rows } = await pool.query(`
+      SELECT id, app_id, game_title, ach_unlocked, ach_total
+      FROM reviews
+      WHERE user_steam_id = $1
+        AND app_id > 0
+        AND (
+          ( (ach_total IS NULL OR ach_total = 0 OR ach_unlocked < ach_total) AND COALESCE(ach_updated_at, 0) < $2 )
+          OR ( ach_total > 0 AND ach_unlocked >= ach_total AND COALESCE(ach_updated_at, 0) < $3 )
+        )
+      ORDER BY created_at DESC
+      LIMIT 30
+    `, [steamId, staleCutoff, platCutoff]);
+
+    for (const r of rows) {
+      const ach = await fetchSteamAchievements(steamId, Number(r.app_id));
+      const ts = Date.now();
+      if (ach) {
+        const changed = Number(r.ach_unlocked) !== ach.unlocked || Number(r.ach_total) !== ach.total;
+        await pool.query(
+          'UPDATE reviews SET ach_unlocked = $1, ach_total = $2, ach_updated_at = $3 WHERE id = $4',
+          [ach.unlocked, ach.total, ts, r.id]
+        );
+        if (changed) {
+          broadcastSseEvent({
+            eventType: 'achievements_updated',
+            reviewId: r.id,
+            userId: steamId,
+            gameTitle: r.game_title,
+            achUnlocked: ach.unlocked,
+            achTotal: ach.total
+          });
+        }
+      } else {
+        await pool.query('UPDATE reviews SET ach_updated_at = $1 WHERE id = $2', [ts, r.id]);
+      }
+      await new Promise(res => setTimeout(res, 350));
+    }
+  } catch (err) {
+    console.warn('[LiveAch] refresh error:', err.message);
+  } finally {
+    userAchInFlight.delete(steamId);
+  }
+}
+
+async function refreshAllIncompleteAchievements() {
+  if (!STEAM_API_KEY) return;
+  try {
+    const { rows } = await pool.query(`
+      SELECT DISTINCT user_steam_id FROM reviews
+      WHERE app_id > 0 AND (ach_total IS NULL OR ach_total = 0 OR ach_unlocked < ach_total)
+      LIMIT 30
+    `);
+    for (const row of rows) {
+      await refreshUserAchievementsInBg(row.user_steam_id, false);
+    }
+  } catch {}
+}
+
+setInterval(() => {
+  refreshAllIncompleteAchievements().catch(() => {});
+}, 3 * 60 * 60 * 1000);
 
 app.get('/api/notifications/stream', requireAuth, (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
