@@ -1275,7 +1275,22 @@
         notifEventSource.onmessage = e => {
           try {
             const n = JSON.parse(e.data);
-            if (!n || !n.id) return;
+            if (!n) return;
+            if (n.eventType === 'achievements_updated' && n.reviewId) {
+              const target = reviews.find(r => r.id === n.reviewId);
+              if (target) {
+                const wasPlat = target.achTotal > 0 && target.achUnlocked >= target.achTotal;
+                target.achUnlocked = n.achUnlocked;
+                target.achTotal = n.achTotal;
+                renderApp(false);
+                const nowPlat = n.achTotal > 0 && n.achUnlocked >= n.achTotal;
+                if (nowPlat && !wasPlat && currentUser && n.userId === currentUser.steam_id) {
+                  showToast(`🏆 100% достижений в «${n.gameTitle}»!`);
+                }
+              }
+              return;
+            }
+            if (!n.id) return;
             if (!notifications.some(x => x.id === n.id)) {
               notifications.unshift(n);
               updateNotifBadge();
