@@ -19,6 +19,9 @@ const ADMIN_STEAM_IDS = new Set(
 function isAdminUser(user) {
   return Boolean(user && ADMIN_STEAM_IDS.has(String(user.steam_id)));
 }
+function isTrustedOrAdmin(user) {
+  return Boolean(user && (isAdminUser(user) || user.is_trusted));
+}
 
 function getBaseUrl(req) {
   const host = (req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
@@ -364,6 +367,7 @@ async function initDb() {
     ALTER TABLE reviews ADD COLUMN IF NOT EXISTS current_hours REAL;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN DEFAULT FALSE;
     ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at BIGINT;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_trusted BOOLEAN DEFAULT FALSE;
     CREATE TABLE IF NOT EXISTS site_settings (
       key TEXT PRIMARY KEY,
       value TEXT,
@@ -1070,7 +1074,7 @@ function requireAuth(req, res, next) {
   if (!req.user) {
     return res.status(401).json({ error: 'Требуется авторизация через Steam' });
   }
-  if (req.activeAccessCode && !req.pinValid && !isAdminUser(req.user)) {
+  if (req.activeAccessCode && !req.pinValid && !isTrustedOrAdmin(req.user)) {
     return res.status(403).json({ error: 'Требуется 4-значный код доступа', pinRequired: true });
   }
   next();
@@ -1085,7 +1089,7 @@ function requireAdmin(req, res, next) {
 
 // ==================== DIRECT STEAM OPENID 2.0 ====================
 app.get('/auth/steam', (req, res) => {
-  if (req.activeAccessCode && !req.pinValid && !isAdminUser(req.user)) {
+  if (req.activeAccessCode && !req.pinValid && !isTrustedOrAdmin(req.user)) {
     return res.redirect('/?auth_err=' + encodeURIComponent('Сначала введите 4-значный код доступа'));
   }
   if (!STEAM_API_KEY) {
@@ -1193,7 +1197,7 @@ app.get('/api/me', async (req, res) => {
     return res.json({ user: null, banned: true, pinRequired: false });
   }
   const isAdm = isAdminUser(req.user);
-  const pinRequired = Boolean(req.activeAccessCode && !req.pinValid && !isAdm);
+  const pinRequired = Boolean(req.activeAccessCode && !req.pinValid && !isTrustedOrAdmin(req.user));
   if (pinRequired) {
     return res.json({ user: null, banned: false, pinRequired: true });
   }
@@ -1237,7 +1241,7 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, async (req, res) => {
   try {
     const activeCode = await getSiteAccessCode();
     const { rows } = await pool.query(`
-      SELECT u.steam_id, u.name, u.avatar, u.is_banned, u.banned_at, u.created_at,
+      SELECT u.steam_id, u.name, u.avatar, u.is_banned, u.banned_at, u.is_trusted, u.created_at,
         (SELECT COUNT(*)::int FROM reviews r WHERE r.user_steam_id = u.steam_id) AS review_count
       FROM users u
       ORDER BY COALESCE(u.is_banned, FALSE) DESC, u.created_at DESC
@@ -1248,6 +1252,7 @@ app.get('/api/admin/overview', requireAuth, requireAdmin, async (req, res) => {
       avatar: r.avatar,
       isBanned: Boolean(r.is_banned),
       bannedAt: r.banned_at ? Number(r.banned_at) : null,
+      isTrusted: Boolean(r.is_trusted),
       reviewCount: Number(r.review_count) || 0,
       isAdmin: ADMIN_STEAM_IDS.has(String(r.steam_id))
     }));
@@ -1278,6 +1283,18 @@ app.post('/api/admin/access-code', requireAuth, requireAdmin, async (req, res) =
     res.json({ ok: true, accessCode: raw, accessCodeEnabled: Boolean(raw) });
   } catch (err) {
     res.status(500).json({ error: 'Не удалось сохранить код доступа' });
+  }
+});
+
+app.post('/api/admin/users/:steamId/trusted', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = String(req.params.steamId || '').trim();
+    const trusted = Boolean(req.body && req.body.trusted);
+    if (!targetId) return res.status(400).json({ error: 'Не указан пользователь' });
+    await pool.query('UPDATE users SET is_trusted = $1 WHERE steam_id = $2', [trusted, targetId]);
+    res.json({ ok: true, trusted });
+  } catch (err) {
+    res.status(500).json({ error: 'Ошибка обновления статуса доверенного лица' });
   }
 });
 
