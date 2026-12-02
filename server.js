@@ -361,6 +361,14 @@ async function initDb() {
     ALTER TABLE custom_game_meta ADD COLUMN IF NOT EXISTS labels_json TEXT;
     ALTER TABLE game_external_ratings ADD COLUMN IF NOT EXISTS mc_version INTEGER DEFAULT 1;
     ALTER TABLE reviews ADD COLUMN IF NOT EXISTS ach_updated_at BIGINT DEFAULT 0;
+    ALTER TABLE reviews ADD COLUMN IF NOT EXISTS current_hours REAL;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN DEFAULT FALSE;
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at BIGINT;
+    CREATE TABLE IF NOT EXISTS site_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT,
+      updated_at BIGINT NOT NULL
+    );
   `);
   console.log('Облачная база PostgreSQL подключена и таблицы готовы.');
   // Backfill achievements for existing reviews in background
@@ -988,13 +996,65 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+const PIN_COOKIE_NAME = 'atoq_pin_ok';
+let cachedAccessCode = null;
+let cachedAccessCodeLoaded = false;
+
+async function getSiteAccessCode() {
+  if (cachedAccessCodeLoaded) return cachedAccessCode;
+  try {
+    const { rows } = await pool.query("SELECT value FROM site_settings WHERE key = 'access_code' LIMIT 1");
+    if (rows[0]) {
+      const val = String(rows[0].value || '').trim();
+      cachedAccessCode = /^\d{4}$/.test(val) ? val : '';
+    } else {
+      const envCode = String(process.env.SITE_ACCESS_CODE || '').trim();
+      cachedAccessCode = /^\d{4}$/.test(envCode) ? envCode : '';
+    }
+    cachedAccessCodeLoaded = true;
+  } catch {
+    return '';
+  }
+  return cachedAccessCode;
+}
+
+function makePinToken(code) {
+  return signCookieValue('pin_' + crypto.createHash('sha256').update(String(code) + ':' + SESSION_SECRET).digest('hex').slice(0, 24));
+}
+
+function hasValidPinCookie(cookies, activeCode) {
+  if (!activeCode) return true;
+  const raw = cookies && cookies[PIN_COOKIE_NAME];
+  if (!raw) return false;
+  const verified = verifyCookieValue(raw);
+  const expected = 'pin_' + crypto.createHash('sha256').update(String(activeCode) + ':' + SESSION_SECRET).digest('hex').slice(0, 24);
+  return verified === expected;
+}
+
+function setPinCookie(req, res, code) {
+  const isSecure = !getBaseUrl(req).startsWith('http://');
+  const maxAge = 30 * 24 * 60 * 60;
+  res.append('Set-Cookie', `${PIN_COOKIE_NAME}=${encodeURIComponent(makePinToken(code))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isSecure ? '; Secure' : ''}`);
+}
+
+const pinAttempts = new Map();
+
 app.use(async (req, res, next) => {
   const cookies = parseCookies(req);
+  req.cookies = cookies;
+  req.activeAccessCode = await getSiteAccessCode();
+  req.pinValid = hasValidPinCookie(cookies, req.activeAccessCode);
   const steamId = verifyCookieValue(cookies[COOKIE_NAME]);
   if (steamId) {
     try {
       const { rows } = await pool.query('SELECT * FROM users WHERE steam_id = $1', [steamId]);
-      req.user = rows[0] || null;
+      const found = rows[0] || null;
+      if (found && found.is_banned && !isAdminUser(found)) {
+        req.bannedUser = found;
+        req.user = null;
+      } else {
+        req.user = found;
+      }
     } catch (err) {
       console.error('DB user lookup error:', err.message);
       req.user = null;
@@ -1004,14 +1064,30 @@ app.use(async (req, res, next) => {
 });
 
 function requireAuth(req, res, next) {
+  if (req.bannedUser) {
+    return res.status(403).json({ error: 'Ваш аккаунт заблокирован администратором', banned: true });
+  }
   if (!req.user) {
     return res.status(401).json({ error: 'Требуется авторизация через Steam' });
+  }
+  if (req.activeAccessCode && !req.pinValid && !isAdminUser(req.user)) {
+    return res.status(403).json({ error: 'Требуется 4-значный код доступа', pinRequired: true });
+  }
+  next();
+}
+
+function requireAdmin(req, res, next) {
+  if (!req.user || !isAdminUser(req.user)) {
+    return res.status(403).json({ error: 'Доступно только администратору' });
   }
   next();
 }
 
 // ==================== DIRECT STEAM OPENID 2.0 ====================
 app.get('/auth/steam', (req, res) => {
+  if (req.activeAccessCode && !req.pinValid && !isAdminUser(req.user)) {
+    return res.redirect('/?auth_err=' + encodeURIComponent('Сначала введите 4-значный код доступа'));
+  }
   if (!STEAM_API_KEY) {
     return res.redirect('/?auth_err=' + encodeURIComponent('На сервере не указан STEAM_API_KEY'));
   }
@@ -1079,6 +1155,10 @@ app.get('/auth/steam/return', async (req, res) => {
       prof.found
     ]);
 
+    const banCheck = await pool.query('SELECT is_banned FROM users WHERE steam_id = $1', [steamId]);
+    if (banCheck.rows[0] && banCheck.rows[0].is_banned && !ADMIN_STEAM_IDS.has(String(steamId))) {
+      return res.redirect('/?banned=1');
+    }
     setAuthCookie(req, res, steamId);
     res.redirect('/');
   } catch (err) {
@@ -1108,15 +1188,150 @@ app.get('/api/me', async (req, res) => {
       console.warn('Auto-heal profile failed:', e.message);
     }
   }
-  res.json({ user: req.user ? { ...req.user, isAdmin: isAdminUser(req.user) } : null });
+  if (req.bannedUser) {
+    res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+    return res.json({ user: null, banned: true, pinRequired: false });
+  }
+  const isAdm = isAdminUser(req.user);
+  const pinRequired = Boolean(req.activeAccessCode && !req.pinValid && !isAdm);
+  if (pinRequired) {
+    return res.json({ user: null, banned: false, pinRequired: true });
+  }
+  res.json({ user: req.user ? { ...req.user, isAdmin: isAdm } : null, banned: false, pinRequired: false });
 });
 
 app.get('/api/users', requireAuth, async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT steam_id, name, avatar, profile_url, created_at FROM users ORDER BY created_at DESC');
+    const { rows } = await pool.query('SELECT steam_id, name, avatar, profile_url, created_at FROM users WHERE COALESCE(is_banned, FALSE) = FALSE ORDER BY created_at DESC');
     res.json({ users: rows });
   } catch (err) {
     res.status(500).json({ error: 'Ошибка загрузки пользователей' });
+  }
+});
+
+// ==================== 4-DIGIT ACCESS CODE & ADMIN MODERATION ====================
+app.post('/api/access-code/verify', async (req, res) => {
+  const ip = (req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+  const now = Date.now();
+  const rec = pinAttempts.get(ip) || { count: 0, resetAt: now + 5 * 60 * 1000 };
+  if (now > rec.resetAt) { rec.count = 0; rec.resetAt = now + 5 * 60 * 1000; }
+  if (rec.count >= 12) {
+    return res.status(429).json({ error: 'Слишком много попыток. Подождите 5 минут.' });
+  }
+
+  const activeCode = await getSiteAccessCode();
+  if (!activeCode) return res.json({ ok: true });
+
+  const entered = String((req.body && req.body.code) || '').trim();
+  if (entered !== activeCode) {
+    rec.count += 1;
+    pinAttempts.set(ip, rec);
+    return res.status(401).json({ error: 'Неверный код доступа' });
+  }
+  pinAttempts.delete(ip);
+  setPinCookie(req, res, activeCode);
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/overview', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const activeCode = await getSiteAccessCode();
+    const { rows } = await pool.query(`
+      SELECT u.steam_id, u.name, u.avatar, u.is_banned, u.banned_at, u.created_at,
+        (SELECT COUNT(*)::int FROM reviews r WHERE r.user_steam_id = u.steam_id) AS review_count
+      FROM users u
+      ORDER BY COALESCE(u.is_banned, FALSE) DESC, u.created_at DESC
+    `);
+    const allUsers = rows.map(r => ({
+      steam_id: r.steam_id,
+      name: r.name,
+      avatar: r.avatar,
+      isBanned: Boolean(r.is_banned),
+      bannedAt: r.banned_at ? Number(r.banned_at) : null,
+      reviewCount: Number(r.review_count) || 0,
+      isAdmin: ADMIN_STEAM_IDS.has(String(r.steam_id))
+    }));
+    res.json({
+      accessCode: activeCode || '',
+      accessCodeEnabled: Boolean(activeCode),
+      users: allUsers
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Ошибка загрузки админ-панели' });
+  }
+});
+
+app.post('/api/admin/access-code', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const raw = String((req.body && req.body.code) ?? '').trim();
+    if (raw !== '' && !/^\d{4}$/.test(raw)) {
+      return res.status(400).json({ error: 'Код должен состоять ровно из 4 цифр (или пустым для отключения)' });
+    }
+    await pool.query(`
+      INSERT INTO site_settings (key, value, updated_at)
+      VALUES ('access_code', $1, $2)
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at
+    `, [raw, Date.now()]);
+    cachedAccessCode = raw;
+    cachedAccessCodeLoaded = true;
+    if (raw) setPinCookie(req, res, raw);
+    res.json({ ok: true, accessCode: raw, accessCodeEnabled: Boolean(raw) });
+  } catch (err) {
+    res.status(500).json({ error: 'Не удалось сохранить код доступа' });
+  }
+});
+
+app.post('/api/admin/users/:steamId/ban', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = String(req.params.steamId || '').trim();
+    const banned = Boolean(req.body && req.body.banned);
+    if (!targetId) return res.status(400).json({ error: 'Не указан пользователь' });
+    if (ADMIN_STEAM_IDS.has(targetId)) {
+      return res.status(400).json({ error: 'Нельзя заблокировать администратора' });
+    }
+    await pool.query(
+      'UPDATE users SET is_banned = $1, banned_at = $2 WHERE steam_id = $3',
+      [banned, banned ? Date.now() : null, targetId]
+    );
+    if (banned) {
+      const clientSet = notifClients.get(targetId);
+      if (clientSet) {
+        const line = `data: ${JSON.stringify({ eventType: 'user_banned' })}\n\n`;
+        for (const clientRes of clientSet) {
+          try { clientRes.write(line); } catch {}
+        }
+      }
+    }
+    const { rows } = await pool.query('SELECT steam_id, name, avatar, profile_url, created_at FROM users WHERE COALESCE(is_banned, FALSE) = FALSE ORDER BY created_at DESC');
+    res.json({ ok: true, banned, users: rows });
+  } catch (err) {
+    res.status(500).json({ error: 'Ошибка изменения статуса блокировки' });
+  }
+});
+
+app.delete('/api/admin/reactions', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const { reviewId, userId, kind, emoji } = req.body || {};
+    if (!reviewId || !kind) return res.status(400).json({ error: 'Не указаны параметры реакции' });
+    if (kind === 'like' || kind === 'dislike') {
+      const voteVal = kind === 'like' ? 1 : -1;
+      if (userId) {
+        await pool.query('DELETE FROM votes WHERE review_id = $1 AND user_steam_id = $2 AND vote = $3', [reviewId, userId, voteVal]);
+      } else {
+        await pool.query('DELETE FROM votes WHERE review_id = $1 AND vote = $2', [reviewId, voteVal]);
+      }
+    } else if (kind === 'emoji' && emoji) {
+      if (userId) {
+        await pool.query('DELETE FROM reactions WHERE review_id = $1 AND user_steam_id = $2 AND emoji = $3', [reviewId, userId, emoji]);
+      } else {
+        await pool.query('DELETE FROM reactions WHERE review_id = $1 AND emoji = $2', [reviewId, emoji]);
+      }
+    } else {
+      return res.status(400).json({ error: 'Неверный тип реакции' });
+    }
+    res.json({ ok: true, reviews: await hydrateReviews() });
+  } catch (err) {
+    res.status(500).json({ error: 'Ошибка удаления реакции' });
   }
 });
 
@@ -1465,7 +1680,8 @@ async function hydrateReviews() {
     },
     total: r.total,
     noNarrative: Boolean(r.no_narrative),
-    hoursPlayed: r.hours_played,
+    hoursPlayed: r.hours_played !== null && r.hours_played !== undefined ? Number(r.hours_played) : null,
+    currentHours: r.current_hours !== null && r.current_hours !== undefined ? Number(r.current_hours) : null,
     achUnlocked: r.ach_unlocked !== null && r.ach_unlocked !== undefined ? Number(r.ach_unlocked) : null,
     achTotal: r.ach_total !== null && r.ach_total !== undefined ? Number(r.ach_total) : null,
     text: r.text,
@@ -1789,7 +2005,7 @@ app.delete('/api/comments/:id', requireAuth, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT user_steam_id FROM comments WHERE id = $1', [req.params.id]);
     if (!rows[0]) return res.status(404).json({ error: 'Комментарий не найден' });
-    if (rows[0].user_steam_id !== req.user.steam_id) return res.status(403).json({ error: 'Нет прав на удаление' });
+    if (rows[0].user_steam_id !== req.user.steam_id && !isAdminUser(req.user)) return res.status(403).json({ error: 'Нет прав на удаление' });
     await pool.query('DELETE FROM comments WHERE id = $1', [req.params.id]);
     res.json({ ok: true, reviews: await hydrateReviews() });
   } catch (err) {
@@ -1809,6 +2025,48 @@ function broadcastSseEvent(payload) {
 const userAchLastCheck = new Map();
 const userAchInFlight = new Set();
 
+async function syncUserPlaytimeHours(steamId) {
+  if (!STEAM_API_KEY || !steamId) return;
+  try {
+    const { rows: revRows } = await pool.query(
+      'SELECT id, app_id, hours_played, current_hours FROM reviews WHERE user_steam_id = $1 AND app_id > 0',
+      [steamId]
+    );
+    if (!revRows.length) return;
+    const url = `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(STEAM_API_KEY)}&steamid=${encodeURIComponent(steamId)}&include_played_free_games=true&format=json`;
+    const r = await fetchWithRetry(url, 2);
+    if (!r.ok) return;
+    const data = await r.response.json();
+    const games = (data && data.response && data.response.games) || [];
+    if (!games.length) return;
+
+    const hoursByApp = new Map();
+    for (const g of games) {
+      const hrs = Math.round(((Number(g.playtime_forever) || 0) / 60) * 10) / 10;
+      if (hrs > 0) hoursByApp.set(Number(g.appid), hrs);
+    }
+
+    for (const rev of revRows) {
+      const liveHrs = hoursByApp.get(Number(rev.app_id));
+      if (!liveHrs) continue;
+      const prevCur = rev.current_hours !== null && rev.current_hours !== undefined ? Number(rev.current_hours) : null;
+      const baseHrs = rev.hours_played !== null && rev.hours_played !== undefined ? Number(rev.hours_played) : null;
+      const effectiveHrs = baseHrs !== null ? Math.max(liveHrs, baseHrs) : liveHrs;
+      if (prevCur === null || Math.abs(effectiveHrs - prevCur) >= 0.1) {
+        await pool.query('UPDATE reviews SET current_hours = $1 WHERE id = $2', [effectiveHrs, rev.id]);
+        broadcastSseEvent({
+          eventType: 'hours_updated',
+          reviewId: rev.id,
+          userId: steamId,
+          currentHours: effectiveHrs
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[LiveHours] sync error:', err.message);
+  }
+}
+
 async function refreshUserAchievementsInBg(steamId, force = false) {
   if (!STEAM_API_KEY || !steamId) return;
   const now = Date.now();
@@ -1818,6 +2076,7 @@ async function refreshUserAchievementsInBg(steamId, force = false) {
   userAchInFlight.add(steamId);
   userAchLastCheck.set(steamId, now);
   try {
+    await syncUserPlaytimeHours(steamId);
     const staleCutoff = now - COOLDOWN_MS;
     const platCutoff = now - (7 * 24 * 60 * 60 * 1000);
     const { rows } = await pool.query(`
@@ -1869,8 +2128,8 @@ async function refreshAllIncompleteAchievements() {
   try {
     const { rows } = await pool.query(`
       SELECT DISTINCT user_steam_id FROM reviews
-      WHERE app_id > 0 AND (ach_total IS NULL OR ach_total = 0 OR ach_unlocked < ach_total)
-      LIMIT 30
+      WHERE app_id > 0
+      LIMIT 40
     `);
     for (const row of rows) {
       await refreshUserAchievementsInBg(row.user_steam_id, false);
