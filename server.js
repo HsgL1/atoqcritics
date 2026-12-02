@@ -1019,7 +1019,7 @@ async function getSiteAccessCode() {
 }
 
 function makePinToken(code) {
-  return signCookieValue('pin_' + crypto.createHash('sha256').update(String(code) + ':' + SESSION_SECRET).digest('hex').slice(0, 24));
+  return signSteamId('pin_' + crypto.createHash('sha256').update(String(code) + ':' + SESSION_SECRET).digest('hex').slice(0, 24));
 }
 
 function hasValidPinCookie(cookies, activeCode) {
