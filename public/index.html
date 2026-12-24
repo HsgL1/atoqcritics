@@ -2216,6 +2216,34 @@
       });
     }
 
+    // Long lists show PAGE_SIZE cards and grow by the "Показать ещё" button.
+    // The list goes back to its first cards when its filters, search or owner change.
+    const PAGE_SIZE = 20;
+    const listPages = { games: { key: '', count: PAGE_SIZE }, profile: { key: '', count: PAGE_SIZE } };
+
+    function visibleListCount(name, key) {
+      const page = listPages[name];
+      if (page.key !== key) {
+        page.key = key;
+        page.count = PAGE_SIZE;
+      }
+      return page.count;
+    }
+
+    function renderShowMore(name, left, extraClass = '') {
+      if (left <= 0) return '';
+      return `<div class="pt-2 flex justify-center ${extraClass}"><button type="button" data-load-more-list="${name}" class="liquid-pill px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-slate-200 hover:text-[#d9ff00] cursor-pointer">Показать ещё (осталось ${left})</button></div>`;
+    }
+
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('[data-load-more-list]');
+      if (!btn) return;
+      const name = btn.dataset.loadMoreList;
+      listPages[name].count += PAGE_SIZE;
+      if (name === 'games') renderGamesCatalog(false);
+      else renderProfileListOnly(false);
+    });
+
     function renderGamesCatalog(animateCards = false) {
       const allGames = buildAggregatedGames();
       const catDefs = [
@@ -2369,7 +2397,9 @@
       else if (sort === 'newest') list.sort((a, b) => b.latestAt - a.latestAt);
       else if (sort === 'alpha') list.sort((a, b) => a.title.localeCompare(b.title));
 
-      document.getElementById('games-count-badge').textContent = `Показано: ${list.length} из ${allGames.length}`;
+      const listKey = JSON.stringify([gamesSubTab, sort, q, gamesCatFilter, [...gamesSelectedGenres], [...gamesSelectedTags], [...gamesSelectedCommunityTags]]);
+      const visibleGames = list.slice(0, visibleListCount('games', listKey));
+      document.getElementById('games-count-badge').textContent = `Показано: ${visibleGames.length} из ${list.length}`;
 
       const grid = document.getElementById('games-grid');
       if (!list.length) {
@@ -2377,7 +2407,7 @@
         return;
       }
 
-      grid.innerHTML = list.map((g, idx) => {
+      grid.innerHTML = visibleGames.map((g, idx) => {
         const m = scoreMeta(g.avg);
         const cover = g.img || (g.appId > 0 ? `/api/steam/cover/${g.appId}` : makeFallbackCover(g.title));
         const alreadyMine = hasUserReviewedGame(g.appId, g.title);
@@ -2462,7 +2492,7 @@
             </div>
           </article>
         `;
-      }).join('');
+      }).join('') + renderShowMore('games', list.length - visibleGames.length, 'md:col-span-2');
     }
 
     let isHandlingPopState = false;
@@ -3432,8 +3462,9 @@
       if (sort === 'highest') list.sort((a,b) => b.total - a.total);
       else if (sort === 'lowest') list.sort((a,b) => a.total - b.total);
       else if (sort === 'popular') list.sort((a,b) => (b.likes.length - b.dislikes.length) - (a.likes.length - a.dislikes.length));
+      const visible = list.slice(0, visibleListCount('profile', JSON.stringify([u.steam_id, sort, q])));
       document.getElementById('profile-reviews-list').innerHTML = list.length
-        ? list.map((r, i) => renderCard(r, i, animateCards)).join('')
+        ? visible.map((r, i) => renderCard(r, i, animateCards)).join('') + renderShowMore('profile', list.length - visible.length)
         : '<div class="liquid-glass rounded-[26px] p-8 text-center text-sm text-slate-400">Обзоры не найдены.</div>';
     }
     document.getElementById('profile-search').oninput = () => { clearTimeout(profileSearchTimer); profileSearchTimer = setTimeout(() => renderProfileListOnly(false), 120); };
