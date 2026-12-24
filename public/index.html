@@ -2600,14 +2600,14 @@
             <div class="text-sm font-bold text-[#7ccaf8]">Средние оценки по критериям, из 20</div>
             ${t.criteria.map(c => `
               <div class="space-y-1">
-                <div class="flex justify-between text-xs"><span class="text-slate-300">${c.label}</span><span class="tabular-nums"><span class="font-bold text-white">${c.mine.toFixed(1)}</span> <span class="text-slate-500">и</span> <span class="font-bold text-[#7ccaf8]">${c.other.toFixed(1)}</span></span></div>
+                <div class="flex justify-between text-xs"><span class="text-slate-300">${c.label}</span><span class="tabular-nums"><span class="font-bold text-white">${c.mine.toFixed(1).replace('.', ',')}</span> <span class="text-slate-500">и</span> <span class="font-bold text-[#7ccaf8]">${c.other.toFixed(1).replace('.', ',')}</span></span></div>
                 <div class="h-1.5 rounded-full bg-white/[0.07] overflow-hidden"><div class="h-full rounded-full bg-white/80" style="width:${Math.min(100, c.mine * 5)}%"></div></div>
                 <div class="h-1.5 rounded-full bg-white/[0.07] overflow-hidden"><div class="h-full rounded-full bg-[#66c0f4]" style="width:${Math.min(100, c.other * 5)}%"></div></div>
               </div>`).join('')}
             <div class="flex gap-4 text-[11px] text-slate-400"><span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-white/80"></span>Вы</span><span class="flex items-center gap-1.5 min-w-0"><span class="w-2 h-2 rounded-full bg-[#66c0f4] shrink-0"></span><span class="truncate">${name}</span></span></div>
           </div>
           ${advice.length ? `<div class="space-y-2">
-            <div class="text-sm font-bold text-white">Высокие оценки у ${name}, а вы ещё не оценили</div>
+            <div class="text-sm font-bold text-white">${name} ставит высоко, а вы ещё не оценили</div>
             ${advice.map(r => `
               <div class="rounded-2xl bg-white/[0.04] p-2.5 flex items-center gap-3">
                 <img src="${esc(reviewCover(r))}" data-appid="${r.appId}" loading="lazy" onerror="handleCoverError(this)" alt="${esc(r.gameTitle)}" class="w-16 h-9 rounded-lg object-cover bg-[#121a27] shrink-0" />
