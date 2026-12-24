@@ -1137,6 +1137,21 @@ app.set('trust proxy', 1);
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Health check for the daily keep-alive (GitHub Actions). It reads one real
+// table, so the visit counts as database activity and the free Supabase
+// project is not paused for inactivity. It makes no OpenCritic requests.
+app.get('/api/health', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!DATABASE_URL) return res.status(503).json({ ok: false, db: false });
+  try {
+    await pool.query('SELECT 1 FROM users LIMIT 1');
+    res.json({ ok: true, db: true });
+  } catch (err) {
+    console.error('Health check DB error:', err.message);
+    res.status(503).json({ ok: false, db: false });
+  }
+});
+
 const PIN_COOKIE_NAME = 'atoq_pin_ok';
 let cachedAccessCode = null;
 let cachedAccessCodeLoaded = false;

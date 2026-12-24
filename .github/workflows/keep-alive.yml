@@ -1,0 +1,35 @@
+name: Daily keep-alive
+
+# Opens the site once a day so that the free Render service wakes up and the
+# free Supabase database sees activity (Supabase pauses free projects after
+# 7 days without it). /api/health runs one small database read and makes no
+# OpenCritic requests.
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # every day at 03:17 UTC (08:17 in Almaty)
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wake the site and touch the database
+        env:
+          HEALTH_URL: https://atoqcritics.onrender.com/api/health
+        run: |
+          # Render's free plan can take about a minute to wake up, so retry.
+          for attempt in 1 2 3 4 5 6; do
+            rm -f response.json
+            code=$(curl -s -o response.json -w '%{http_code}' --max-time 90 "$HEALTH_URL" || true)
+            echo "Attempt $attempt: HTTP $code $(cat response.json 2>/dev/null)"
+            if [ "$code" = "200" ]; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "The site did not answer with HTTP 200 after 6 attempts."
+          exit 1
