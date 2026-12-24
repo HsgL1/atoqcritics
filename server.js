@@ -819,6 +819,10 @@ const OC_DAILY_LIMIT = Math.max(2, Math.floor(Number(process.env.OPENCRITIC_DAIL
 // Part of the daily budget kept for people rating new games; the background backfill never touches it.
 const OC_USER_RESERVE = Math.min(6, Math.floor(OC_DAILY_LIMIT / 3));
 const OC_BACKFILL_LIMIT = OC_DAILY_LIMIT - OC_USER_RESERVE;
+// Part of the backfill share kept for updating games that already have both scores.
+// Such an update takes one request, because the game's OpenCritic id is known.
+const OC_REFRESH_PER_RUN = Math.min(3, Math.floor(OC_BACKFILL_LIMIT / 4));
+const RATINGS_REFRESH_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 // A game that OpenCritic doesn't know is not searched again for this long.
 const OC_RECHECK_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -897,6 +901,7 @@ async function pauseOpenCriticUntilTomorrow() {
 // Returns { found: {score, tier, url} | null, checked: boolean }.
 // `checked` is true only when OpenCritic actually answered the search, so a game
 // that is simply not on OpenCritic isn't searched again for OC_RECHECK_MS.
+// With opts.knownId the search is skipped, so the lookup takes one request instead of two.
 async function fetchOpenCriticByTitle(gameTitle, opts = {}) {
   const notChecked = { found: null, checked: false };
   const cleanQuery = cleanGameQueryTitle(gameTitle);
@@ -929,36 +934,39 @@ async function fetchOpenCriticByTitle(gameTitle, opts = {}) {
   for (const h of hosts) {
     const isRapid = h.name === 'rapidapi';
     if (isRapid && !(await takeOpenCriticRequest(searchCap))) continue;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    let results = null;
-    try {
-      const res = await fetch(`${h.base}/game/search?criteria=${encodeURIComponent(cleanQuery)}`, {
-        signal: controller.signal,
-        headers: h.headers
-      });
-      clearTimeout(timer);
-      if (res.status === 429 && isRapid) {
-        await pauseOpenCriticUntilTomorrow();
+    let best = opts.knownId ? { id: opts.knownId, name: gameTitle } : null;
+    if (!best) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      let results = null;
+      try {
+        const res = await fetch(`${h.base}/game/search?criteria=${encodeURIComponent(cleanQuery)}`, {
+          signal: controller.signal,
+          headers: h.headers
+        });
+        clearTimeout(timer);
+        if (res.status === 429 && isRapid) {
+          await pauseOpenCriticUntilTomorrow();
+          continue;
+        }
+        if (!res.ok) {
+          if (isRapid) console.warn(`[OpenCritic] RapidAPI search status ${res.status} for "${cleanQuery}"`);
+          continue;
+        }
+        results = await res.json();
+      } catch {
+        clearTimeout(timer);
         continue;
       }
-      if (!res.ok) {
-        if (isRapid) console.warn(`[OpenCritic] RapidAPI search status ${res.status} for "${cleanQuery}"`);
-        continue;
-      }
-      results = await res.json();
-    } catch {
-      clearTimeout(timer);
-      continue;
+      if (!Array.isArray(results)) continue;
+      if (!results.length) { checked = true; continue; }
+
+      best = pickBestTitleCandidate(gameTitle, results, x => x.name, null);
+      if (!best || !best.id) { checked = true; continue; }
+
+      // The details request also counts; it may use the whole daily limit so a started lookup can finish.
+      if (isRapid && !(await takeOpenCriticRequest(OC_DAILY_LIMIT))) continue;
     }
-    if (!Array.isArray(results)) continue;
-    if (!results.length) { checked = true; continue; }
-
-    const best = pickBestTitleCandidate(gameTitle, results, x => x.name, null);
-    if (!best || !best.id) { checked = true; continue; }
-
-    // The details request also counts; it may use the whole daily limit so a started lookup can finish.
-    if (isRapid && !(await takeOpenCriticRequest(OC_DAILY_LIMIT))) continue;
     let detail = null;
     const dController = new AbortController();
     const dTimer = setTimeout(() => dController.abort(), 5000);
@@ -1008,7 +1016,11 @@ async function ensureExternalRatings(appId, gameTitle, force = false, opts = {})
     const ocRecentlyChecked = !!row && row.oc_score === null && (Date.now() - Number(row.oc_checked_at || 0)) < OC_RECHECK_MS;
     const FRESH_MS = hasBoth ? (14 * 24 * 60 * 60 * 1000) : (4 * 60 * 60 * 1000);
 
-    if (row && !force && isUpToDateMc) {
+    // An update of both known scores, asked by the daily run. Scores set by hand stay as they are.
+    const refresh = opts.refresh === true && !!hasBoth && !row.manual_override;
+    const knownOcId = refresh ? (/opencritic\.com\/game\/(\d+)/.exec(row.oc_url || '') || [])[1] : null;
+
+    if (row && !force && !refresh && isUpToDateMc) {
       if (row.manual_override && (!allowOc || row.oc_score !== null)) {
         return { mcScore: row.mc_score, mcUrl: row.mc_url, ocScore: row.oc_score, ocTier: row.oc_tier, ocUrl: row.oc_url };
       }
@@ -1017,8 +1029,8 @@ async function ensureExternalRatings(appId, gameTitle, force = false, opts = {})
       }
     }
 
-    const needMc = force || !row || row.mc_score === null || !isUpToDateMc;
-    const needOc = allowOc && (force || !row || (row.oc_score === null && !ocRecentlyChecked) || !isUpToDateMc);
+    const needMc = force || refresh || !row || row.mc_score === null || !isUpToDateMc;
+    const needOc = allowOc && (force || refresh || !row || (row.oc_score === null && !ocRecentlyChecked) || !isUpToDateMc);
     if (!needMc && !needOc) {
       return row ? { mcScore: row.mc_score, mcUrl: row.mc_url, ocScore: row.oc_score, ocTier: row.oc_tier, ocUrl: row.oc_url } : null;
     }
@@ -1028,7 +1040,7 @@ async function ensureExternalRatings(appId, gameTitle, force = false, opts = {})
 
     const [mc, ocLookup] = await Promise.all([
       needMc ? fetchMetacriticBest(lookupTitle, steamInfo ? steamInfo.steamMc : null) : Promise.resolve(null),
-      needOc ? fetchOpenCriticByTitle(lookupTitle, { budgetCap: opts.ocBudgetCap }) : Promise.resolve(null)
+      needOc ? fetchOpenCriticByTitle(lookupTitle, { budgetCap: opts.ocBudgetCap, knownId: knownOcId }) : Promise.resolve(null)
     ]);
     const oc = ocLookup ? ocLookup.found : null;
     const finalOcCheckedAt = (ocLookup && ocLookup.checked) ? Date.now() : (row ? (row.oc_checked_at || null) : null);
@@ -1073,6 +1085,33 @@ let backfillRatingsRunning = false;
 // The backfill runs at most once per this period. The time of the last run is kept in the
 // database, so waking up from sleep on Render's free plan no longer starts it again.
 const RATINGS_BACKFILL_EVERY_MS = 20 * 60 * 60 * 1000;
+
+// Critics keep reviewing, so the scores we already show are asked again, the oldest first.
+async function refreshOldestRatings(now = Date.now()) {
+  const { rows } = await pool.query(`
+    SELECT er.app_id, er.game_title, er.oc_url
+    FROM game_external_ratings er
+    WHERE er.mc_score IS NOT NULL AND er.oc_score IS NOT NULL
+      AND COALESCE(er.manual_override, FALSE) = FALSE
+      AND COALESCE(er.mc_version, 1) >= $1
+      AND er.updated_at <= $2
+      AND EXISTS (
+        SELECT 1 FROM reviews r
+        WHERE (CASE WHEN r.app_id > 0 THEN 'steam_' || r.app_id::text ELSE 'custom_' || LOWER(TRIM(r.game_title)) END) = er.game_key
+      )
+    ORDER BY er.updated_at ASC
+    LIMIT $3
+  `, [MC_LOGIC_VERSION, now - RATINGS_REFRESH_AFTER_MS, OC_REFRESH_PER_RUN]);
+  let done = 0;
+  for (const row of rows) {
+    const need = /opencritic\.com\/game\/\d+/.test(row.oc_url || '') ? 1 : 2;
+    if (OPENCRITIC_API_KEY && (await openCriticBudgetLeft(OC_BACKFILL_LIMIT)) < need) break;
+    await ensureExternalRatings(row.app_id, row.game_title, false, { refresh: true, ocBudgetCap: OC_BACKFILL_LIMIT });
+    done++;
+    await new Promise(res => setTimeout(res, 500));
+  }
+  return done;
+}
 
 async function backfillExternalRatings() {
   if (backfillRatingsRunning) return;
@@ -1124,14 +1163,15 @@ async function backfillExternalRatings() {
     for (const row of rows) {
       // A lookup needs up to 2 requests (search + details); stop OC lookups when the backfill share is used up.
       const wantOc = !row.has_oc && (OPENCRITIC_API_KEY
-        ? (await openCriticBudgetLeft(OC_BACKFILL_LIMIT)) >= 2
+        ? (await openCriticBudgetLeft(OC_BACKFILL_LIMIT - OC_REFRESH_PER_RUN)) >= 2
         : ocLookups < 10);
       if (wantOc) ocLookups++;
       if (row.has_mc_v4 && !wantOc) continue;
       await ensureExternalRatings(row.app_id, row.game_title, false, { allowOc: !!wantOc, ocBudgetCap: OC_BACKFILL_LIMIT });
       await new Promise(res => setTimeout(res, 500));
     }
-    console.log(`[ExternalRatings] Auto-backfill done (OC lookups this run: ${ocLookups}).`);
+    const refreshed = await refreshOldestRatings(now);
+    console.log(`[ExternalRatings] Auto-backfill done (OC lookups this run: ${ocLookups}, known scores updated: ${refreshed}).`);
   } catch (err) {
     console.error('[ExternalRatings] Backfill error:', err.message);
   } finally {
@@ -1787,25 +1827,34 @@ app.get('/api/steam/search', requireAuth, async (req, res) => {
 });
 
 // ==================== REVIEWS, VOTES & COMMENTS ====================
-async function hydrateReviews() {
+// The whole feed, or with `onlyId` just that review in the same form.
+async function hydrateReviews(onlyId = null) {
+  const args = onlyId ? [onlyId] : [];
+  const ofReview = col => onlyId ? `WHERE ${col} = $1` : '';
+  const ofGame = onlyId ? `WHERE game_key = (
+      SELECT CASE WHEN app_id > 0 THEN 'steam_' || app_id::text ELSE 'custom_' || LOWER(TRIM(game_title)) END
+      FROM reviews WHERE id = $1
+    )` : '';
   const [revRes, voteRes, commRes, reactRes, customMetaRes, extRatingsRes] = await Promise.all([
     pool.query(`
       SELECT r.*, u.name AS author_name, u.avatar AS author_avatar, u.profile_url AS author_url, gt.tags_json AS game_tags_json, gt.genres_json AS game_genres_json, gt.user_tags_json AS game_user_tags_json
       FROM reviews r
       JOIN users u ON u.steam_id = r.user_steam_id
       LEFT JOIN game_tags gt ON gt.app_id = r.app_id
+      ${ofReview('r.id')}
       ORDER BY r.created_at DESC
-    `),
-    pool.query('SELECT * FROM votes'),
+    `, args),
+    pool.query(`SELECT * FROM votes ${ofReview('review_id')}`, args),
     pool.query(`
       SELECT c.*, u.name AS author_name, u.avatar AS author_avatar
       FROM comments c
       JOIN users u ON u.steam_id = c.user_steam_id
+      ${ofReview('c.review_id')}
       ORDER BY c.created_at ASC
-    `),
-    pool.query('SELECT * FROM reactions'),
-    pool.query('SELECT * FROM custom_game_meta'),
-    pool.query('SELECT * FROM game_external_ratings')
+    `, args),
+    pool.query(`SELECT * FROM reactions ${ofReview('review_id')}`, args),
+    pool.query(`SELECT * FROM custom_game_meta ${ofGame}`, args),
+    pool.query(`SELECT * FROM game_external_ratings ${ofGame}`, args)
   ]);
 
   const extRatingsMap = {};
@@ -2050,6 +2099,14 @@ app.delete('/api/reviews/:id', requireAuth, async (req, res) => {
   }
 });
 
+// A like, a reaction or a comment changes one review, so a page that asks with ?one=1
+// gets only that review. Pages opened before this version still get the whole feed.
+async function changedReviews(req, reviewId) {
+  if (req.query.one !== '1') return { reviews: await hydrateReviews() };
+  const [review] = await hydrateReviews(reviewId);
+  return { review: review || null };
+}
+
 app.post('/api/reviews/:id/vote', requireAuth, async (req, res) => {
   try {
     const voteVal = Number(req.body && req.body.vote);
@@ -2077,7 +2134,7 @@ app.post('/api/reviews/:id/vote', requireAuth, async (req, res) => {
         payload: voteVal === 1 ? '👍' : '👎'
       });
     }
-    res.json({ reviews: await hydrateReviews() });
+    res.json(await changedReviews(req, req.params.id));
   } catch (err) {
     res.status(500).json({ error: 'Ошибка голосования' });
   }
@@ -2161,7 +2218,7 @@ app.post('/api/reviews/:id/react', requireAuth, async (req, res) => {
         payload: emoji
       });
     }
-    res.json({ reviews: await hydrateReviews() });
+    res.json(await changedReviews(req, req.params.id));
   } catch (err) {
     res.status(500).json({ error: 'Ошибка реакции' });
   }
@@ -2219,7 +2276,7 @@ app.post('/api/reviews/:id/comments', requireAuth, async (req, res) => {
       });
     }
 
-    res.status(201).json({ id, reviews: await hydrateReviews() });
+    res.status(201).json({ id, ...(await changedReviews(req, req.params.id)) });
   } catch (err) {
     res.status(500).json({ error: 'Ошибка добавления комментария' });
   }
@@ -2227,11 +2284,11 @@ app.post('/api/reviews/:id/comments', requireAuth, async (req, res) => {
 
 app.delete('/api/comments/:id', requireAuth, async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT user_steam_id FROM comments WHERE id = $1', [req.params.id]);
+    const { rows } = await pool.query('SELECT user_steam_id, review_id FROM comments WHERE id = $1', [req.params.id]);
     if (!rows[0]) return res.status(404).json({ error: 'Комментарий не найден' });
     if (rows[0].user_steam_id !== req.user.steam_id && !isAdminUser(req.user)) return res.status(403).json({ error: 'Нет прав на удаление' });
     await pool.query('DELETE FROM comments WHERE id = $1', [req.params.id]);
-    res.json({ ok: true, reviews: await hydrateReviews() });
+    res.json({ ok: true, ...(await changedReviews(req, rows[0].review_id)) });
   } catch (err) {
     res.status(500).json({ error: 'Ошибка удаления комментария' });
   }
