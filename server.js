@@ -369,6 +369,13 @@ async function initDb() {
       value TEXT,
       updated_at BIGINT NOT NULL
     );
+    ALTER TABLE game_external_ratings ADD COLUMN IF NOT EXISTS oc_checked_at BIGINT;
+    CREATE TABLE IF NOT EXISTS api_daily_usage (
+      name TEXT PRIMARY KEY,
+      day TEXT NOT NULL,
+      used INTEGER NOT NULL DEFAULT 0,
+      paused_until BIGINT NOT NULL DEFAULT 0
+    );
   `);
   console.log('Облачная база PostgreSQL подключена и таблицы готовы.');
   // Backfill achievements for existing reviews in background
@@ -791,12 +798,98 @@ async function fetchMetacriticBest(lookupTitle, steamMcFallback = null) {
   return steamMcFallback || null;
 }
 
+// ==================== OpenCritic (RapidAPI) daily budget ====================
+// The free RapidAPI plan allows only a small number of requests per day.
+// The counter lives in the database, so restarts of the server (Render's free
+// plan sleeps and wakes up several times a day) no longer reset it.
+// Every request to RapidAPI counts: a game lookup is usually 2 requests (search + details).
+const OC_DAILY_LIMIT = Math.max(2, Math.floor(Number(process.env.OPENCRITIC_DAILY_LIMIT) || 20));
+// Part of the daily budget kept for people rating new games; the background backfill never touches it.
+const OC_USER_RESERVE = Math.min(6, Math.floor(OC_DAILY_LIMIT / 3));
+const OC_BACKFILL_LIMIT = OC_DAILY_LIMIT - OC_USER_RESERVE;
+// A game that OpenCritic doesn't know is not searched again for this long.
+const OC_RECHECK_MS = 14 * 24 * 60 * 60 * 1000;
+
 let openCriticRateLimitedUntil = 0;
 
-async function fetchOpenCriticByTitle(gameTitle) {
+function utcDayString(ts = Date.now()) {
+  return new Date(ts).toISOString().slice(0, 10);
+}
+
+function nextUtcMidnight(ts = Date.now()) {
+  const d = new Date(ts);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+}
+
+// Atomically takes one request from today's budget. Returns false when the budget
+// (up to `cap`) is used up, when RapidAPI said the quota is exhausted, or on DB errors.
+async function takeOpenCriticRequest(cap = OC_DAILY_LIMIT) {
+  const now = Date.now();
+  if (now < openCriticRateLimitedUntil) return false;
+  try {
+    const { rows } = await pool.query(`
+      INSERT INTO api_daily_usage (name, day, used, paused_until)
+      VALUES ('opencritic', $1, 1, 0)
+      ON CONFLICT (name) DO UPDATE SET
+        used = CASE WHEN api_daily_usage.day = EXCLUDED.day THEN api_daily_usage.used + 1 ELSE 1 END,
+        day = EXCLUDED.day
+      WHERE api_daily_usage.paused_until <= $3
+        AND (api_daily_usage.day <> EXCLUDED.day OR api_daily_usage.used < $2)
+      RETURNING used
+    `, [utcDayString(now), cap, now]);
+    if (!rows.length) {
+      const st = await pool.query("SELECT paused_until FROM api_daily_usage WHERE name = 'opencritic'");
+      const pausedUntil = Number(st.rows[0] && st.rows[0].paused_until) || 0;
+      if (pausedUntil > now) openCriticRateLimitedUntil = pausedUntil;
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('[OpenCritic] Could not read daily budget, skipping lookup:', err.message);
+    return false;
+  }
+}
+
+async function openCriticBudgetLeft(cap = OC_DAILY_LIMIT) {
+  const now = Date.now();
+  if (now < openCriticRateLimitedUntil) return 0;
+  try {
+    const { rows } = await pool.query("SELECT day, used, paused_until FROM api_daily_usage WHERE name = 'opencritic'");
+    const r = rows[0];
+    if (!r) return cap;
+    if (Number(r.paused_until) > now) {
+      openCriticRateLimitedUntil = Number(r.paused_until);
+      return 0;
+    }
+    if (r.day !== utcDayString(now)) return cap;
+    return Math.max(0, cap - Number(r.used || 0));
+  } catch {
+    return 0;
+  }
+}
+
+// RapidAPI answered 429: stop all OpenCritic requests until the next UTC day, also across restarts.
+async function pauseOpenCriticUntilTomorrow() {
+  const until = nextUtcMidnight();
+  openCriticRateLimitedUntil = until;
+  console.warn(`[OpenCritic] RapidAPI daily quota reached (429), pausing OpenCritic lookups until ${new Date(until).toISOString()}.`);
+  try {
+    await pool.query(`
+      INSERT INTO api_daily_usage (name, day, used, paused_until)
+      VALUES ('opencritic', $1, $2, $3)
+      ON CONFLICT (name) DO UPDATE SET paused_until = EXCLUDED.paused_until
+    `, [utcDayString(), OC_DAILY_LIMIT, until]);
+  } catch {}
+}
+
+// Returns { found: {score, tier, url} | null, checked: boolean }.
+// `checked` is true only when OpenCritic actually answered the search, so a game
+// that is simply not on OpenCritic isn't searched again for OC_RECHECK_MS.
+async function fetchOpenCriticByTitle(gameTitle, opts = {}) {
+  const notChecked = { found: null, checked: false };
   const cleanQuery = cleanGameQueryTitle(gameTitle);
-  if (cleanQuery.length < 2) return null;
-  if (Date.now() < openCriticRateLimitedUntil) return null;
+  if (cleanQuery.length < 2) return notChecked;
+  const searchCap = opts.budgetCap || OC_DAILY_LIMIT;
 
   const hosts = [];
   if (OPENCRITIC_API_KEY) {
@@ -820,7 +913,10 @@ async function fetchOpenCriticByTitle(gameTitle) {
     }
   });
 
+  let checked = false;
   for (const h of hosts) {
+    const isRapid = h.name === 'rapidapi';
+    if (isRapid && !(await takeOpenCriticRequest(searchCap))) continue;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     let results = null;
@@ -830,13 +926,12 @@ async function fetchOpenCriticByTitle(gameTitle) {
         headers: h.headers
       });
       clearTimeout(timer);
-      if (res.status === 429 && h.name === 'rapidapi') {
-        console.warn('[OpenCritic] RapidAPI daily quota reached (429), pausing auto OC searches for 4h.');
-        openCriticRateLimitedUntil = Date.now() + 4 * 60 * 60 * 1000;
+      if (res.status === 429 && isRapid) {
+        await pauseOpenCriticUntilTomorrow();
         continue;
       }
       if (!res.ok) {
-        if (h.name === 'rapidapi') console.warn(`[OpenCritic] RapidAPI search status ${res.status} for "${cleanQuery}"`);
+        if (isRapid) console.warn(`[OpenCritic] RapidAPI search status ${res.status} for "${cleanQuery}"`);
         continue;
       }
       results = await res.json();
@@ -844,22 +939,43 @@ async function fetchOpenCriticByTitle(gameTitle) {
       clearTimeout(timer);
       continue;
     }
-    if (!Array.isArray(results) || !results.length) continue;
+    if (!Array.isArray(results)) continue;
+    if (!results.length) { checked = true; continue; }
 
     const best = pickBestTitleCandidate(gameTitle, results, x => x.name, null);
-    if (!best || !best.id) continue;
+    if (!best || !best.id) { checked = true; continue; }
 
-    const detail = await fetchJsonWithTimeout(`${h.base}/game/${best.id}`, h.headers, 5000);
-    const rawScore = Number(detail && detail.topCriticScore);
+    // The details request also counts; it may use the whole daily limit so a started lookup can finish.
+    if (isRapid && !(await takeOpenCriticRequest(OC_DAILY_LIMIT))) continue;
+    let detail = null;
+    const dController = new AbortController();
+    const dTimer = setTimeout(() => dController.abort(), 5000);
+    try {
+      const dRes = await fetch(`${h.base}/game/${best.id}`, { signal: dController.signal, headers: h.headers });
+      clearTimeout(dTimer);
+      if (dRes.status === 429 && isRapid) {
+        await pauseOpenCriticUntilTomorrow();
+        continue;
+      }
+      if (dRes.ok) detail = await dRes.json();
+    } catch {
+      clearTimeout(dTimer);
+    }
+    if (!detail) continue;
+    checked = true;
+    const rawScore = Number(detail.topCriticScore);
     if (!Number.isFinite(rawScore) || rawScore < 0) continue;
     const slug = slugifyGameTitle(detail.name || best.name || 'game') || 'game';
     return {
-      score: Math.min(100, Math.max(0, Math.round(rawScore))),
-      tier: detail.tier || null,
-      url: `https://opencritic.com/game/${best.id}/${slug}`
+      found: {
+        score: Math.min(100, Math.max(0, Math.round(rawScore))),
+        tier: detail.tier || null,
+        url: `https://opencritic.com/game/${best.id}/${slug}`
+      },
+      checked: true
     };
   }
-  return null;
+  return { found: null, checked };
 }
 
 const MC_LOGIC_VERSION = 7;
@@ -876,19 +992,21 @@ async function ensureExternalRatings(appId, gameTitle, force = false, opts = {})
     const row = existing.rows[0];
     const isUpToDateMc = row && Number(row.mc_version || 1) >= MC_LOGIC_VERSION;
     const hasBoth = row && row.mc_score !== null && row.oc_score !== null && isUpToDateMc;
+    // OpenCritic was asked recently and doesn't know this game: don't spend the daily limit on it again yet.
+    const ocRecentlyChecked = !!row && row.oc_score === null && (Date.now() - Number(row.oc_checked_at || 0)) < OC_RECHECK_MS;
     const FRESH_MS = hasBoth ? (14 * 24 * 60 * 60 * 1000) : (4 * 60 * 60 * 1000);
 
     if (row && !force && isUpToDateMc) {
       if (row.manual_override && (!allowOc || row.oc_score !== null)) {
         return { mcScore: row.mc_score, mcUrl: row.mc_url, ocScore: row.oc_score, ocTier: row.oc_tier, ocUrl: row.oc_url };
       }
-      if ((Date.now() - Number(row.updated_at || 0)) < FRESH_MS && (row.oc_score !== null || !allowOc)) {
+      if ((Date.now() - Number(row.updated_at || 0)) < FRESH_MS && (row.oc_score !== null || !allowOc || ocRecentlyChecked)) {
         return { mcScore: row.mc_score, mcUrl: row.mc_url, ocScore: row.oc_score, ocTier: row.oc_tier, ocUrl: row.oc_url };
       }
     }
 
     const needMc = force || !row || row.mc_score === null || !isUpToDateMc;
-    const needOc = allowOc && (force || !row || row.oc_score === null || !isUpToDateMc);
+    const needOc = allowOc && (force || !row || (row.oc_score === null && !ocRecentlyChecked) || !isUpToDateMc);
     if (!needMc && !needOc) {
       return row ? { mcScore: row.mc_score, mcUrl: row.mc_url, ocScore: row.oc_score, ocTier: row.oc_tier, ocUrl: row.oc_url } : null;
     }
@@ -896,10 +1014,12 @@ async function ensureExternalRatings(appId, gameTitle, force = false, opts = {})
     const steamInfo = numAppId > 0 ? await fetchSteamEnglishInfo(numAppId) : null;
     const lookupTitle = (steamInfo && steamInfo.enTitle) ? steamInfo.enTitle : cleanTitle;
 
-    const [mc, oc] = await Promise.all([
+    const [mc, ocLookup] = await Promise.all([
       needMc ? fetchMetacriticBest(lookupTitle, steamInfo ? steamInfo.steamMc : null) : Promise.resolve(null),
-      needOc ? fetchOpenCriticByTitle(lookupTitle) : Promise.resolve(null)
+      needOc ? fetchOpenCriticByTitle(lookupTitle, { budgetCap: opts.ocBudgetCap }) : Promise.resolve(null)
     ]);
+    const oc = ocLookup ? ocLookup.found : null;
+    const finalOcCheckedAt = (ocLookup && ocLookup.checked) ? Date.now() : (row ? (row.oc_checked_at || null) : null);
 
     const prevMcValid = row && (!row.mc_url || isMcUrlMatchingTitle(row.mc_url, lookupTitle));
     const finalMcScore = mc ? mc.score : (prevMcValid ? row.mc_score : null);
@@ -909,8 +1029,8 @@ async function ensureExternalRatings(appId, gameTitle, force = false, opts = {})
     const finalOcUrl = oc ? oc.url : (row ? row.oc_url : null);
 
     await pool.query(`
-      INSERT INTO game_external_ratings (game_key, app_id, game_title, mc_score, mc_url, oc_score, oc_tier, oc_url, manual_override, mc_version, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, FALSE, $9, $10)
+      INSERT INTO game_external_ratings (game_key, app_id, game_title, mc_score, mc_url, oc_score, oc_tier, oc_url, manual_override, mc_version, updated_at, oc_checked_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, FALSE, $9, $10, $11)
       ON CONFLICT (game_key) DO UPDATE SET
         game_title = EXCLUDED.game_title,
         mc_score = EXCLUDED.mc_score,
@@ -920,8 +1040,9 @@ async function ensureExternalRatings(appId, gameTitle, force = false, opts = {})
         oc_url = EXCLUDED.oc_url,
         manual_override = FALSE,
         mc_version = EXCLUDED.mc_version,
-        updated_at = EXCLUDED.updated_at
-    `, [gKey, numAppId, cleanTitle, finalMcScore, finalMcUrl, finalOcScore, finalOcTier, finalOcUrl, MC_LOGIC_VERSION, Date.now()]);
+        updated_at = EXCLUDED.updated_at,
+        oc_checked_at = EXCLUDED.oc_checked_at
+    `, [gKey, numAppId, cleanTitle, finalMcScore, finalMcUrl, finalOcScore, finalOcTier, finalOcUrl, MC_LOGIC_VERSION, Date.now(), finalOcCheckedAt]);
 
     return {
       mcScore: finalMcScore,
@@ -937,12 +1058,30 @@ async function ensureExternalRatings(appId, gameTitle, force = false, opts = {})
 }
 
 let backfillRatingsRunning = false;
+// The backfill runs at most once per this period. The time of the last run is kept in the
+// database, so waking up from sleep on Render's free plan no longer starts it again.
+const RATINGS_BACKFILL_EVERY_MS = 20 * 60 * 60 * 1000;
 
 async function backfillExternalRatings() {
   if (backfillRatingsRunning) return;
   backfillRatingsRunning = true;
   try {
-    console.log(`[ExternalRatings] Auto-backfill v${MC_LOGIC_VERSION} start (RAWG: ${RAWG_API_KEY ? 'ON' : 'OFF'}, OpenCritic: ${OPENCRITIC_API_KEY ? 'ON' : 'OFF'})`);
+    const now = Date.now();
+    // Claim today's run atomically: only proceeds if the last run was long enough ago.
+    const claim = await pool.query(`
+      INSERT INTO site_settings (key, value, updated_at)
+      VALUES ('ratings_backfill_last_run', $1, $2)
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at
+      WHERE site_settings.updated_at <= $3
+      RETURNING key
+    `, [String(now), now, now - RATINGS_BACKFILL_EVERY_MS]);
+    if (!claim.rows.length) {
+      console.log('[ExternalRatings] Auto-backfill skipped: already ran in the last 20h.');
+      return;
+    }
+
+    console.log(`[ExternalRatings] Auto-backfill v${MC_LOGIC_VERSION} start (RAWG: ${RAWG_API_KEY ? 'ON' : 'OFF'}, OpenCritic: ${OPENCRITIC_API_KEY ? 'ON' : 'OFF'}, OC budget for backfill: ${OC_BACKFILL_LIMIT}/${OC_DAILY_LIMIT} requests per day)`);
+    const ocRecheckBefore = now - OC_RECHECK_MS;
     const { rows } = await pool.query(`
       SELECT app_id, game_title, gkey, has_mc_v4, has_oc
       FROM (
@@ -952,7 +1091,7 @@ async function backfillExternalRatings() {
           sub.gkey,
           sub.latest_at,
           (er.mc_score IS NOT NULL AND COALESCE(er.mc_version, 1) >= $1) AS has_mc_v4,
-          (er.oc_score IS NOT NULL AND COALESCE(er.mc_version, 1) >= $1) AS has_oc
+          (COALESCE(er.mc_version, 1) >= $1 AND (er.oc_score IS NOT NULL OR COALESCE(er.oc_checked_at, 0) > $2)) AS has_oc
         FROM (
           SELECT r.app_id, r.game_title, r.created_at AS latest_at,
             CASE WHEN r.app_id > 0 THEN 'steam_' || r.app_id::text ELSE 'custom_' || LOWER(TRIM(r.game_title)) END AS gkey
@@ -962,23 +1101,25 @@ async function backfillExternalRatings() {
         WHERE er.game_key IS NULL
           OR COALESCE(er.mc_version, 1) < $1
           OR er.mc_score IS NULL
-          OR er.oc_score IS NULL
+          OR (er.oc_score IS NULL AND COALESCE(er.oc_checked_at, 0) <= $2)
         ORDER BY sub.gkey, sub.latest_at DESC
       ) t
       ORDER BY has_mc_v4 ASC, latest_at DESC
       LIMIT 250
-    `, [MC_LOGIC_VERSION]);
+    `, [MC_LOGIC_VERSION, ocRecheckBefore]);
     console.log(`[ExternalRatings] Queued ${rows.length} games for MC/OC check.`);
-    let ocCalls = 0;
-    const MAX_OC_AUTO_CALLS = OPENCRITIC_API_KEY ? 22 : 10;
+    let ocLookups = 0;
     for (const row of rows) {
-      const wantOc = !row.has_oc && ocCalls < MAX_OC_AUTO_CALLS && Date.now() >= openCriticRateLimitedUntil;
-      if (wantOc) ocCalls++;
+      // A lookup needs up to 2 requests (search + details); stop OC lookups when the backfill share is used up.
+      const wantOc = !row.has_oc && (OPENCRITIC_API_KEY
+        ? (await openCriticBudgetLeft(OC_BACKFILL_LIMIT)) >= 2
+        : ocLookups < 10);
+      if (wantOc) ocLookups++;
       if (row.has_mc_v4 && !wantOc) continue;
-      await ensureExternalRatings(row.app_id, row.game_title, false, { allowOc: wantOc });
+      await ensureExternalRatings(row.app_id, row.game_title, false, { allowOc: !!wantOc, ocBudgetCap: OC_BACKFILL_LIMIT });
       await new Promise(res => setTimeout(res, 500));
     }
-    console.log(`[ExternalRatings] Auto-backfill done (OC lookups this cycle: ${ocCalls}).`);
+    console.log(`[ExternalRatings] Auto-backfill done (OC lookups this run: ${ocLookups}).`);
   } catch (err) {
     console.error('[ExternalRatings] Backfill error:', err.message);
   } finally {
