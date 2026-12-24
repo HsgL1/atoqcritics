@@ -1134,6 +1134,12 @@ setInterval(() => {
 // ==================== EXPRESS APP ====================
 const app = express();
 app.set('trust proxy', 1);
+// Marks answers of this server, so the page and its service worker can tell them
+// from the hosting's own page shown while the free server is waking up.
+app.use((req, res, next) => {
+  res.setHeader('X-Atoq-App', '1');
+  next();
+});
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
