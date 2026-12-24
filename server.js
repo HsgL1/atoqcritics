@@ -1240,6 +1240,54 @@ function requireAdmin(req, res, next) {
 }
 
 // ==================== DIRECT STEAM OPENID 2.0 ====================
+const STEAM_OPENID_ENDPOINT = 'https://steamcommunity.com/openid/login';
+const STEAM_RETURN_PATH = '/auth/steam/return';
+
+// Addresses this site really lives at. They come from the server's own settings
+// (Render sets RENDER_EXTERNAL_URL itself), never from request headers, because a
+// visitor can put any host name into headers.
+const SITE_ORIGINS = new Set(
+  [process.env.RENDER_EXTERNAL_URL, process.env.BASE_URL]
+    .map(u => {
+      try { return new URL(String(u || '').trim()).origin; } catch { return null; }
+    })
+    .filter(o => o && (!process.env.RENDER || o.startsWith('https://')))
+);
+
+function isLocalOrigin(origin) {
+  return !process.env.RENDER && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+}
+
+function isOwnOrigin(origin) {
+  return SITE_ORIGINS.has(origin) || isLocalOrigin(origin);
+}
+
+function getLoginOrigin(req) {
+  const fromRequest = getBaseUrl(req);
+  if (isOwnOrigin(fromRequest)) return fromRequest;
+  return SITE_ORIGINS.values().next().value || null;
+}
+
+// Checks that a Steam login answer was issued for THIS site. Without this, an answer
+// that Steam gave to some other site could be reused here to log in as that person.
+// Returns the SteamID, or null when the answer must be refused.
+function readSteamAnswer(query) {
+  const get = k => (typeof query['openid.' + k] === 'string' ? query['openid.' + k] : '');
+  if (get('op_endpoint') !== STEAM_OPENID_ENDPOINT) return null;
+
+  // Steam's signature covers only the listed fields, so everything we rely on must be listed.
+  const signed = new Set(get('signed').split(','));
+  if (!['op_endpoint', 'claimed_id', 'identity', 'return_to', 'response_nonce', 'assoc_handle'].every(f => signed.has(f))) return null;
+
+  let returnTo;
+  try { returnTo = new URL(get('return_to')); } catch { return null; }
+  if (!isOwnOrigin(returnTo.origin) || returnTo.pathname !== STEAM_RETURN_PATH) return null;
+
+  const m = get('claimed_id').match(/^https?:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/);
+  if (!m || get('identity') !== get('claimed_id')) return null;
+  return m[1];
+}
+
 app.get('/auth/steam', (req, res) => {
   if (req.activeAccessCode && !req.pinValid && !isAdminUser(req.user)) {
     return res.redirect('/?auth_err=' + encodeURIComponent('Сначала введите 4-значный код доступа'));
@@ -1247,16 +1295,19 @@ app.get('/auth/steam', (req, res) => {
   if (!STEAM_API_KEY) {
     return res.redirect('/?auth_err=' + encodeURIComponent('На сервере не указан STEAM_API_KEY'));
   }
-  const baseUrl = getBaseUrl(req);
+  const baseUrl = getLoginOrigin(req);
+  if (!baseUrl) {
+    return res.redirect('/?auth_err=' + encodeURIComponent('На сервере не указан адрес сайта (BASE_URL)'));
+  }
   const params = new URLSearchParams({
     'openid.ns': 'http://specs.openid.net/auth/2.0',
     'openid.mode': 'checkid_setup',
-    'openid.return_to': `${baseUrl}/auth/steam/return`,
+    'openid.return_to': `${baseUrl}${STEAM_RETURN_PATH}`,
     'openid.realm': `${baseUrl}/`,
     'openid.identity': 'http://specs.openid.net/auth/2.0/identifier_select',
     'openid.claimed_id': 'http://specs.openid.net/auth/2.0/identifier_select'
   });
-  res.redirect(`https://steamcommunity.com/openid/login?${params.toString()}`);
+  res.redirect(`${STEAM_OPENID_ENDPOINT}?${params.toString()}`);
 });
 
 app.get('/auth/steam/return', async (req, res) => {
@@ -1266,29 +1317,28 @@ app.get('/auth/steam/return', async (req, res) => {
       return res.redirect('/?auth_err=' + encodeURIComponent('Вход через Steam был отменён'));
     }
 
+    const steamId = readSteamAnswer(query);
+    if (!steamId) {
+      console.warn('[SteamAuth] Refused a login answer that was not issued for this site.');
+      return res.redirect('/?auth_err=' + encodeURIComponent('Ответ Steam выдан не для этого сайта. Попробуйте войти ещё раз.'));
+    }
+
     const verifyParams = new URLSearchParams();
     for (const [k, v] of Object.entries(query)) {
       verifyParams.append(k, String(v));
     }
     verifyParams.set('openid.mode', 'check_authentication');
 
-    const verifyRes = await fetch('https://steamcommunity.com/openid/login', {
+    const verifyRes = await fetch(STEAM_OPENID_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: verifyParams.toString()
     });
     const verifyText = await verifyRes.text();
 
-    if (!verifyText.includes('is_valid:true')) {
+    if (!/^is_valid:true\s*$/m.test(verifyText)) {
       return res.redirect('/?auth_err=' + encodeURIComponent('Steam не подтвердил авторизацию. Попробуйте ещё раз.'));
     }
-
-    const claimedId = String(query['openid.claimed_id'] || '');
-    const match = claimedId.match(/\/openid\/id\/(\d+)$/);
-    if (!match) {
-      return res.redirect('/?auth_err=' + encodeURIComponent('Не удалось получить SteamID из ответа Steam'));
-    }
-    const steamId = match[1];
 
     const prof = await fetchSteamProfile(steamId);
     const fallbackName = `Steam_${steamId.slice(-6)}`;
