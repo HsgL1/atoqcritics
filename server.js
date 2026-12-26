@@ -1,6 +1,7 @@
 require('dotenv').config();
 const path = require('path');
 const crypto = require('crypto');
+const net = require('net');
 const express = require('express');
 const { Pool } = require('pg');
 
@@ -1272,7 +1273,29 @@ function setPinCookie(req, res, code) {
   res.append('Set-Cookie', `${PIN_COOKIE_NAME}=${encodeURIComponent(makePinToken(code))}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isSecure ? '; Secure' : ''}`);
 }
 
+const PIN_WINDOW_MS = 5 * 60 * 1000;
+const PIN_MAX_ATTEMPTS = 12;
 const pinAttempts = new Map();
+
+// Who is entering the code. A visitor can write anything into X-Forwarded-For: the proxies in
+// front of the site only add to it. CF-Connecting-IP is set by Cloudflare, which stands in front
+// of every Render site, so on Render that one is used. Without it, the address that the nearest
+// proxy saw (req.ip) is used, which the visitor can't choose either.
+function visitorKey(req) {
+  const fromCloudflare = process.env.RENDER ? String(req.headers['cf-connecting-ip'] || '').trim() : '';
+  const ip = net.isIP(fromCloudflare) ? fromCloudflare : String(req.ip || 'unknown');
+  if (net.isIP(ip) !== 6 || ip.toLowerCase().startsWith('::ffff:')) return ip;
+  // One home connection gets a whole /64 block of IPv6 addresses, so the block counts as one visitor.
+  try {
+    const [head, tail] = new URL(`http://[${ip}]/`).hostname.slice(1, -1).split('::');
+    const left = head ? head.split(':') : [];
+    const right = tail ? tail.split(':') : [];
+    const full = tail === undefined ? left : [...left, ...Array(8 - left.length - right.length).fill('0'), ...right];
+    return full.slice(0, 4).join(':') + '::/64';
+  } catch {
+    return ip;
+  }
+}
 
 app.use(async (req, res, next) => {
   const cookies = parseCookies(req);
@@ -1496,11 +1519,11 @@ app.get('/api/users', requireAuth, async (req, res) => {
 
 // ==================== 4-DIGIT ACCESS CODE & ADMIN MODERATION ====================
 app.post('/api/access-code/verify', async (req, res) => {
-  const ip = (req.headers['x-forwarded-for'] || req.ip || 'unknown').split(',')[0].trim();
+  const visitor = visitorKey(req);
   const now = Date.now();
-  const rec = pinAttempts.get(ip) || { count: 0, resetAt: now + 5 * 60 * 1000 };
-  if (now > rec.resetAt) { rec.count = 0; rec.resetAt = now + 5 * 60 * 1000; }
-  if (rec.count >= 12) {
+  for (const [key, old] of pinAttempts) if (now > old.resetAt) pinAttempts.delete(key);
+  const rec = pinAttempts.get(visitor) || { count: 0, resetAt: now + PIN_WINDOW_MS };
+  if (rec.count >= PIN_MAX_ATTEMPTS) {
     return res.status(429).json({ error: 'Слишком много попыток. Подождите 5 минут.' });
   }
 
@@ -1510,10 +1533,10 @@ app.post('/api/access-code/verify', async (req, res) => {
   const entered = String((req.body && req.body.code) || '').trim();
   if (entered !== activeCode) {
     rec.count += 1;
-    pinAttempts.set(ip, rec);
+    pinAttempts.set(visitor, rec);
     return res.status(401).json({ error: 'Неверный код доступа' });
   }
-  pinAttempts.delete(ip);
+  pinAttempts.delete(visitor);
   setPinCookie(req, res, activeCode);
   res.json({ ok: true });
 });
