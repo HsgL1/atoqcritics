@@ -1,0 +1,16 @@
+  <!-- MODAL: LOGOUT CONFIRMATION -->
+  <div id="logout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md anim-modal-bg">
+    <div class="liquid-glass-strong anim-modal-panel w-full max-w-sm rounded-[28px] p-6 text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-400/35 text-rose-400 flex items-center justify-center mx-auto">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h3 class="text-lg font-bold text-white">Выйти из аккаунта?</h3>
+        <p class="text-xs text-slate-400 mt-1">Вы сможете в любой момент вернуться через Steam.</p>
+      </div>
+      <div class="flex gap-2.5 pt-1">
+        <button id="btn-cancel-logout" type="button" class="liquid-pill flex-1 py-2.5 rounded-full text-sm font-semibold text-slate-200 cursor-pointer">Отмена</button>
+        <button id="btn-confirm-logout" type="button" class="flex-1 py-2.5 rounded-full text-sm font-bold bg-rose-500 hover:bg-rose-400 text-white transition cursor-pointer">Выйти</button>
+      </div>
+    </div>
+  </div>

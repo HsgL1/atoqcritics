@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>AToQcritics — Оценки игр из библиотеки Steam</title>
+  <link rel="shortcut icon" href="/favicon.ico?v=2" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#090c12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AToQcritics" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    <!-- include: styles/site.css -->
+  </style>
+  <!-- Built by tools/build-page-assets.js, don't edit by hand -->
+  <style id="built-css">
+    <!-- include: styles/built.css -->
+</style>
+  <script id="built-icons">
+    <!-- include: scripts/built-icons.js -->
+  </script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+  <div id="toast-container" class="fixed bottom-5 left-3 right-3 sm:left-auto sm:right-5 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none"></div>
+
+  <!-- include: sections/loader.html -->
+
+  <!-- include: sections/sign-in.html -->
+
+  <!-- MAIN APP -->
+  <div id="wake-note" role="status" class="hidden fixed inset-x-0 top-[76px] z-40 flex justify-center px-4 pointer-events-none">
+    <div class="liquid-glass-strong rounded-full px-4 py-2 text-xs text-slate-200 text-center">Сайт просыпается, пока показываю сохранённое. Лайки и новые обзоры заработают через минуту.</div>
+  </div>
+  <div id="app-shell" class="hidden relative z-10 min-h-screen flex flex-col">
+    <!-- include: sections/header.html -->
+
+    <!-- include: sections/mobile-menu.html -->
+
+    <!-- include: sections/notifications.html -->
+
+    <main class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-[76px] sm:pt-[86px] pb-28 sm:pb-16">
+      <!-- include: sections/home.html -->
+
+      <!-- include: sections/feed.html -->
+
+      <!-- include: sections/games.html -->
+
+      <!-- include: sections/year.html -->
+
+      <!-- include: sections/profile.html -->
+    </main>
+
+
+  </div>
+
+  <!-- include: sections/review-window.html -->
+
+  <!-- include: sections/admin-window.html -->
+
+  <!-- include: sections/genres-window.html -->
+
+  <!-- include: sections/logout-window.html -->
+
+  <script>
+    <!-- include: scripts/state.js -->
+
+    <!-- include: scripts/helpers.js -->
+
+    <!-- include: scripts/windows.js -->
+
+    <!-- include: scripts/loading.js -->
+
+    <!-- include: scripts/notifications.js -->
+
+    <!-- include: scripts/library.js -->
+
+    <!-- include: scripts/review-card.js -->
+
+    <!-- include: scripts/home.js -->
+
+    <!-- include: scripts/games.js -->
+
+    <!-- include: scripts/taste.js -->
+
+    <!-- include: scripts/year.js -->
+
+    <!-- include: scripts/navigation.js -->
+
+    <!-- include: scripts/game-picker.js -->
+
+    <!-- include: scripts/review-form.js -->
+    <!-- include: scripts/feed-and-profile.js -->
+
+    <!-- include: scripts/card-clicks.js -->
+
+    <!-- include: scripts/search-and-filters.js -->
+
+    <!-- include: scripts/notification-clicks.js -->
+
+    <!-- include: scripts/genres-window.js -->
+
+    <!-- include: scripts/phone.js -->
+
+    <!-- include: scripts/lists-order.js -->
+
+    <!-- include: scripts/access-code.js -->
+
+    <!-- include: scripts/admin.js -->
+
+    boot();
+  </script>
+</body>
+</html>

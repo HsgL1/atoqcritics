@@ -1,0 +1,22 @@
+      <section id="view-feed" class="hidden space-y-4 anim-view">
+        <div class="liquid-glass rounded-[26px] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#66c0f4]/15 text-[#66c0f4] border border-[#66c0f4]/30">Общая лента Steam</span>
+            <h2 class="text-xl sm:text-2xl font-bold mt-1">Оценки сообщества</h2>
+          </div>
+          <div id="community-strip" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+        <div class="liquid-glass rounded-[24px] p-3.5 flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <input id="feed-search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Поиск по играм и авторам..." class="w-full pl-4 pr-10 py-2.5 rounded-full bg-white/[0.06] border border-white/12 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#66c0f4] transition" />
+            <button id="clear-feed-search" type="button" title="Очистить поиск" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-xs text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer">✕</button>
+          </div>
+          <select id="feed-sort" class="px-4 py-2.5 rounded-full bg-[#141b29] border border-white/15 text-sm text-slate-200 cursor-pointer">
+            <option value="newest">Сначала новые</option>
+            <option value="highest">Высокий балл</option>
+            <option value="lowest">Низкий балл</option>
+            <option value="popular">Популярные</option>
+          </select>
+        </div>
+        <div id="feed-list" class="space-y-4"></div>
+      </section>

@@ -1,0 +1,28 @@
+    <!-- Mobile Fixed Bottom Dock (Smartphone Only) -->
+    <div id="mobile-bottom-nav" class="sm:hidden fixed bottom-0 inset-x-0 z-30 px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2 pointer-events-none">
+      <nav class="pointer-events-auto max-w-md mx-auto liquid-glass-strong rounded-full p-1.5 grid grid-cols-5 gap-1 shadow-[0_14px_40px_rgba(0,0,0,0.65)]" aria-label="Мобильная навигация">
+        <button id="mnav-home" type="button" class="liquid-pill py-1.5 px-1 rounded-full text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate max-w-full leading-none">Главная</span>
+        </button>
+        <button id="mnav-feed" type="button" class="liquid-pill py-1.5 px-1 rounded-full text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+          <i data-lucide="flame" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate max-w-full leading-none">Лента</span>
+        </button>
+        <button id="mnav-games" type="button" class="liquid-pill py-1.5 px-1 rounded-full text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+          <i data-lucide="gamepad-2" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate max-w-full leading-none">Игры</span>
+        </button>
+        <button id="mnav-notif" type="button" aria-label="Уведомления" class="liquid-pill py-1.5 px-1 rounded-full text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 relative cursor-pointer">
+          <span class="relative inline-flex">
+            <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
+            <span id="mnav-notif-badge" class="hidden absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#d9ff00] text-[#090c12] text-[9px] font-black flex items-center justify-center shadow-[0_0_10px_rgba(217,255,0,0.65)]">0</span>
+          </span>
+          <span class="truncate max-w-full leading-none">Уведом.</span>
+        </button>
+        <button id="mnav-profile" type="button" class="liquid-pill py-1.5 px-1 rounded-full text-[10px] font-semibold flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+          <i data-lucide="user" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate max-w-full leading-none">Профиль</span>
+        </button>
+      </nav>
+    </div>

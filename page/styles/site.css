@@ -1,0 +1,319 @@
+    :root { --bg-obsidian: #090c12; --accent-lime: #d9ff00; --accent-steam: #66c0f4; --kb-height: 0px; --vv-height: 100dvh; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; font-family: 'Inter', sans-serif; background: var(--bg-obsidian); color: #f1f5f9; min-height: 100vh; overflow-x: clip; overscroll-behavior-x: none; }
+    .ambient-bg {
+      position: fixed; top: -60px; bottom: -140px; left: 0; right: 0; z-index: 0; pointer-events: none;
+      transform: translate3d(0, 0, 0);
+      background:
+        radial-gradient(circle at 14% 16%, rgba(102, 192, 244, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 86% 12%, rgba(217, 255, 0, 0.10) 0%, transparent 38%),
+        radial-gradient(circle at 75% 84%, rgba(244, 114, 182, 0.11) 0%, transparent 45%),
+        linear-gradient(160deg, #090c12 0%, #0e1420 50%, #090c12 100%);
+    }
+    .liquid-glass {
+      background: linear-gradient(145deg, rgba(255,255,255,0.085), rgba(255,255,255,0.03));
+      backdrop-filter: blur(26px) saturate(165%); -webkit-backdrop-filter: blur(26px) saturate(165%);
+      border: 1px solid rgba(255,255,255,0.13);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 18px 42px rgba(0,0,0,0.42);
+    }
+    .liquid-glass-strong {
+      background: linear-gradient(145deg, rgba(22,30,44,0.90), rgba(13,18,28,0.95));
+      backdrop-filter: blur(34px) saturate(180%); -webkit-backdrop-filter: blur(34px) saturate(180%);
+      border: 1px solid rgba(255,255,255,0.16);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.26), 0 24px 64px rgba(0,0,0,0.65);
+    }
+    .liquid-card {
+      background: linear-gradient(155deg, rgba(255,255,255,0.068), rgba(255,255,255,0.025));
+      backdrop-filter: blur(22px) saturate(155%); -webkit-backdrop-filter: blur(22px) saturate(155%);
+      border: 1px solid rgba(255,255,255,0.11);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.17), 0 12px 32px rgba(0,0,0,0.34);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .liquid-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.20);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 16px 40px rgba(0,0,0,0.44);
+    }
+    .liquid-pill {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .liquid-pill:hover { background: rgba(255,255,255,0.11); border-color: rgba(255,255,255,0.22); }
+    .liquid-pill:active { transform: scale(0.94); }
+    .liquid-pill-active { background: linear-gradient(135deg, rgba(102,192,244,0.24), rgba(217,255,0,0.16)); border-color: rgba(217,255,0,0.45); color: #fff; }
+    .liquid-pill-static { background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.10); user-select: none; }
+
+    .atoq-wordmark {
+      color: #eaf4ff;
+      text-shadow: 0 0 22px rgba(102, 192, 244, 0.28);
+    }
+
+    .btn-acid {
+      background: linear-gradient(135deg, #d9ff00 0%, #9ef01a 55%, #5ce1e6 100%);
+      color: #090c12; font-weight: 700;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn-acid:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 8px 24px rgba(217,255,0,0.25); }
+    .btn-acid:active { transform: scale(0.96); }
+
+    .btn-steam {
+      background: linear-gradient(135deg, #1b2838 0%, #2a475e 55%, #1e3a52 100%);
+      border: 1px solid rgba(102,192,244,0.45); color: #f8fafc;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-steam:hover { transform: translateY(-1px); border-color: rgba(102,192,244,0.85); box-shadow: 0 12px 30px rgba(102,192,244,0.22); }
+    .btn-steam:active { transform: scale(0.97); }
+
+    /* Silky-smooth continuous criteria slider */
+    input[type="range"].criteria-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].criteria-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffffff 0%, #eaf4ff 60%, #d9ff00 100%);
+      border: 2px solid #090c12;
+      box-shadow: 0 0 14px rgba(217,255,0,0.45), 0 2px 6px rgba(0,0,0,0.45);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+    }
+    input[type="range"].criteria-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+      box-shadow: 0 0 18px rgba(217,255,0,0.65), 0 3px 10px rgba(0,0,0,0.55);
+    }
+    input[type="range"].criteria-slider:active::-webkit-slider-thumb {
+      transform: scale(1.24);
+    }
+    input[type="range"].criteria-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ffffff 0%, #eaf4ff 60%, #d9ff00 100%);
+      border: 2px solid #090c12;
+      box-shadow: 0 0 14px rgba(217,255,0,0.45);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .score-ring { background: conic-gradient(var(--ring-color, #d9ff00) calc(var(--pct, 0) * 1%), rgba(255,255,255,0.08) 0); }
+
+    /* Smooth Liquid Glass Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes gameItemIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes modalBackdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes modalPanelIn {
+      from { opacity: 0; transform: translateY(22px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes modalBackdropOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+    @keyframes modalPanelOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(18px) scale(0.95); }
+    }
+    .anim-modal-bg-out { animation: modalBackdropOut 0.19s ease forwards !important; }
+    .anim-modal-panel-out { animation: modalPanelOut 0.19s cubic-bezier(0.4, 0, 1, 1) forwards !important; }
+    @keyframes stepSlideInRight {
+      from { opacity: 0; transform: translateX(22px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes stepSlideInLeft {
+      from { opacity: 0; transform: translateX(-22px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes popBounce {
+      0% { transform: scale(0.82); }
+      50% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+    @keyframes popoverIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes drawerExpand {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-view { animation: fadeSlideUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-card { animation: fadeSlideUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-game-item { animation: gameItemIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-modal-bg { animation: modalBackdropIn 0.22s ease both; }
+    .anim-modal-panel { animation: modalPanelIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-step-right { animation: stepSlideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-step-left { animation: stepSlideInLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-pop { animation: popBounce 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-popover { animation: popoverIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-drawer { animation: drawerExpand 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-comment-in { animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #app-shell main {
+      padding-bottom: calc(3.5rem + var(--kb-height, 0px));
+      transition: padding-bottom 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #review-modal, #meta-modal {
+      padding-bottom: var(--kb-height, 0px);
+      transition: padding-bottom 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (max-width: 639px) {
+      #review-modal > div, #meta-modal > div {
+        max-height: calc(var(--vv-height, 100dvh) - 12px);
+      }
+      input, textarea, select { font-size: 16px !important; }
+      .liquid-card:hover { transform: none; }
+      .liquid-glass {
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        background: linear-gradient(155deg, rgba(25, 34, 50, 0.82) 0%, rgba(15, 21, 32, 0.78) 100%);
+      }
+      /* iOS Safari GPU memory fix: disable expensive backdrop-filter & forced GPU layers on repeating list cards */
+      main .liquid-glass, .liquid-card {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        isolation: auto !important;
+        transform: none !important;
+        background: linear-gradient(155deg, rgba(23, 31, 47, 0.90) 0%, rgba(13, 18, 29, 0.88) 100%);
+      }
+    }
+    @media (pointer: coarse) {
+      input[type="range"].criteria-slider { height: 10px; }
+      input[type="range"].criteria-slider::-webkit-slider-thumb { width: 26px; height: 26px; }
+      input[type="range"].criteria-slider::-moz-range-thumb { width: 26px; height: 26px; }
+    }
+    .rx-tooltip-open {
+      opacity: 1 !important;
+      transform: translateY(0) !important;
+      pointer-events: auto !important;
+    }
+    .emoji-btn {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease;
+    }
+    .emoji-btn:hover { transform: scale(1.26) translateY(-2px); background: rgba(255,255,255,0.12); }
+    .emoji-btn:active { transform: scale(0.92); }
+  
+    .plist-card-dragging {
+      opacity: 0.28 !important;
+      border: 2px dashed rgba(217, 255, 0, 0.7) !important;
+      transform: scale(0.96) !important;
+    }
+    .plist-card-selected {
+      border-color: #d9ff00 !important;
+      box-shadow: 0 0 0 2px rgba(217, 255, 0, 0.65), 0 12px 30px rgba(217, 255, 0, 0.2) !important;
+      transform: translateY(-3px) scale(1.02) !important;
+    }
+    .plist-drag-ghost {
+      position: fixed;
+      z-index: 95;
+      pointer-events: none;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid #d9ff00;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(217, 255, 0, 0.25);
+      transform: scale(1.04) rotate(0.8deg);
+      transition: transform 0.12s ease;
+    }
+    @keyframes plistSwapPop {
+      0% { transform: scale(0.95); }
+      60% { transform: scale(1.025); }
+      100% { transform: scale(1); }
+    }
+    .plist-swap-pop {
+      animation: plistSwapPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes bootLogoIn {
+      0% { opacity: 0; transform: scale(0.84) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes bootRingSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes bootPulseGlow {
+      0%, 100% { opacity: 0.45; transform: scale(0.96); }
+      50% { opacity: 0.85; transform: scale(1.06); }
+    }
+    .boot-stage-in {
+      animation: bootLogoIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .boot-ring-smooth {
+      background: conic-gradient(from 0deg, transparent 0deg, transparent 150deg, #66c0f4 255deg, #d9ff00 345deg, transparent 360deg);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+      animation: bootRingSpin 1.15s linear infinite;
+    }
+    .boot-ambient-glow {
+      animation: bootPulseGlow 2.2s ease-in-out infinite;
+    }
+    #boot-loader {
+      transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1), transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #boot-loader.boot-loader-out {
+      opacity: 0;
+      transform: scale(1.035);
+      pointer-events: none;
+    }
+    .notif-sheet-clean {
+      background: linear-gradient(155deg, rgba(20, 27, 41, 0.96), rgba(11, 15, 24, 0.98));
+      backdrop-filter: blur(28px) saturate(170%);
+      -webkit-backdrop-filter: blur(28px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    }
+    #mobile-bottom-nav {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    body.kb-open #mobile-bottom-nav {
+      opacity: 0;
+      transform: translateY(130%);
+      pointer-events: none;
+    }
+
+    @keyframes criticBadgePop {
+      0% { opacity: 0; transform: translateY(6px) scale(0.92); }
+      70% { opacity: 1; transform: translateY(-1px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .anim-critic-badge {
+      animation: criticBadgePop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes gameItemInDimmed {
+      0% { opacity: 0; transform: translateY(8px) scale(0.985); }
+      100% { opacity: 0.52; transform: translateY(0) scale(1); }
+    }
+    .anim-game-item.opacity-55 {
+      animation-name: gameItemInDimmed !important;
+    }
+
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .anim-pin-shake {
+      animation: pinShake 0.36s ease;
+    }

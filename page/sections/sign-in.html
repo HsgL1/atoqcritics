@@ -1,0 +1,49 @@
+  <!-- 4-DIGIT ACCESS CODE GATE -->
+  <section id="pin-screen" class="hidden relative z-20 min-h-screen flex items-center justify-center p-4">
+    <div id="pin-card" class="liquid-glass-strong anim-modal-panel w-full max-w-md rounded-[32px] p-7 sm:p-9 text-center space-y-5">
+      <div class="relative inline-block">
+        <img src="/logo.jpg" alt="AToQcritics" class="w-20 h-20 sm:w-24 sm:h-24 rounded-[22px] object-cover border border-white/25 shadow-2xl mx-auto" />
+        <span class="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#d9ff00] text-[#090c12]">🔒 ДОСТУП</span>
+      </div>
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-black italic tracking-tight atoq-wordmark">AToQcritics</h1>
+        <p class="mt-1.5 text-xs sm:text-sm text-slate-300">Введите 4-значный код доступа, чтобы войти на сайт</p>
+      </div>
+      <div id="pin-inputs-row" class="flex items-center justify-center gap-2.5 sm:gap-3 pt-1">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" data-pin-idx="0" class="w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-black rounded-2xl bg-white/[0.07] border border-white/20 text-white focus:outline-none focus:border-[#d9ff00] focus:bg-white/[0.11] transition tabular-nums" />
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" data-pin-idx="1" class="w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-black rounded-2xl bg-white/[0.07] border border-white/20 text-white focus:outline-none focus:border-[#d9ff00] focus:bg-white/[0.11] transition tabular-nums" />
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" data-pin-idx="2" class="w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-black rounded-2xl bg-white/[0.07] border border-white/20 text-white focus:outline-none focus:border-[#d9ff00] focus:bg-white/[0.11] transition tabular-nums" />
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" data-pin-idx="3" class="w-12 h-14 sm:w-14 sm:h-16 text-center text-2xl font-black rounded-2xl bg-white/[0.07] border border-white/20 text-white focus:outline-none focus:border-[#d9ff00] focus:bg-white/[0.11] transition tabular-nums" />
+      </div>
+      <div id="pin-error-msg" class="hidden text-xs font-semibold text-rose-400"></div>
+      <button id="btn-verify-pin" type="button" class="btn-acid w-full py-3 rounded-full text-sm font-extrabold cursor-pointer">Войти</button>
+    </div>
+  </section>
+
+  <!-- BANNED ACCOUNT SCREEN -->
+  <section id="banned-screen" class="hidden relative z-20 min-h-screen flex items-center justify-center p-4">
+    <div class="liquid-glass-strong anim-modal-panel w-full max-w-md rounded-[32px] p-7 sm:p-9 text-center space-y-4">
+      <div class="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-400 text-3xl flex items-center justify-center mx-auto">🚫</div>
+      <h1 class="text-2xl font-black text-white">Доступ ограничен</h1>
+      <p class="text-sm text-slate-300">Ваш аккаунт был заблокирован администратором сайта AToQcritics.</p>
+    </div>
+  </section>
+
+  <!-- REAL STEAM AUTH SCREEN -->
+  <section id="auth-screen" class="hidden relative z-20 min-h-screen flex items-center justify-center p-4">
+    <div class="liquid-glass-strong anim-modal-panel w-full max-w-lg rounded-[32px] p-7 sm:p-9 text-center">
+      <div class="relative inline-block mb-5">
+        <img src="/logo.jpg" alt="AToQcritics" class="w-24 h-24 sm:w-28 sm:h-28 rounded-[22px] object-cover border border-white/25 shadow-2xl" />
+        <span class="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#d9ff00] text-[#090c12]">STEAM</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-black italic tracking-tight atoq-wordmark">AToQcritics</h1>
+      <p class="mt-2 text-sm text-slate-300 max-w-sm mx-auto">Войдите через свой аккаунт Steam, чтобы видеть библиотеку игр, оценивать тайтлы по 100-балльной шкале и делиться обзорами.</p>
+
+      <div id="auth-error-box" class="hidden mt-4 rounded-2xl bg-rose-500/15 border border-rose-400/40 px-4 py-3 text-xs text-rose-200 text-left"></div>
+      <a id="steam-login-link" href="/auth/steam" class="btn-steam mt-6 w-full py-4 px-6 rounded-2xl flex items-center justify-center gap-3 text-base font-semibold">
+        <svg class="w-6 h-6 fill-current text-[#66c0f4]" viewBox="0 0 24 24"><path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.606 0 11.979 0z"/></svg>
+        <span>Войти через Steam</span>
+      </a>
+      <p class="text-[11px] text-slate-400 mt-4">Официальная авторизация Steam OpenID 2.0 • Пароль Steam сайту не передаётся</p>
+    </div>
+  </section>

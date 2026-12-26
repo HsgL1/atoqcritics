@@ -20,6 +20,7 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '5mb' }));
+app.use(require('./server/routes/page'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(require('./server/routes/health'));

@@ -1,0 +1,16 @@
+  <!-- INITIAL SPLASH LOADER -->
+  <div id="boot-loader" class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 p-4 bg-[#090c12]">
+    <div class="boot-stage-in flex flex-col items-center gap-4">
+      <div class="relative w-24 h-24 flex items-center justify-center">
+        <div class="boot-ambient-glow absolute inset-1 rounded-full bg-gradient-to-tr from-[#66c0f4]/30 to-[#d9ff00]/30 blur-xl pointer-events-none"></div>
+        <div class="boot-ring-smooth absolute inset-0 rounded-full pointer-events-none"></div>
+        <div class="relative w-[74px] h-[74px] rounded-[22px] overflow-hidden border border-white/20 shadow-2xl bg-[#0e1420]">
+          <img src="/logo.jpg" alt="AToQcritics" class="w-full h-full object-cover" />
+        </div>
+      </div>
+      <div class="flex flex-col items-center gap-1">
+        <span class="text-lg font-black italic tracking-tight atoq-wordmark">AToQcritics</span>
+        <span id="boot-loader-text" class="text-[11px] text-slate-400 tracking-wide animate-pulse">Загрузка...</span>
+      </div>
+    </div>
+  </div>

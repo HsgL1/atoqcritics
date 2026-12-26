@@ -1,0 +1,23 @@
+    <!-- NOTIFICATIONS LIQUID-GLASS PANEL (Desktop Top-Right Popover + Mobile Bottom Sheet) -->
+    <div id="notif-panel" class="hidden fixed inset-x-3 bottom-[84px] sm:bottom-auto sm:inset-x-auto sm:right-6 sm:top-[76px] sm:w-[400px] z-40 notif-sheet-clean anim-popover rounded-[26px] overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="bell" class="w-4 h-4 text-[#d9ff00]"></i>
+          <h3 class="text-sm font-bold text-white">Уведомления</h3>
+          <span id="notif-panel-count" class="text-[11px] text-slate-400"></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-notif-clear" type="button" class="text-[11px] font-medium text-slate-300 hover:text-rose-400 px-2.5 py-1 rounded-full hover:bg-rose-500/10 transition cursor-pointer">Удалить уведомления</button>
+        </div>
+      </div>
+
+      <!-- Filter Tabs by Notification Type -->
+      <div class="px-3.5 py-2 border-b border-white/[0.07] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button type="button" data-notif-filter="all" class="liquid-pill liquid-pill-active px-3 py-1 rounded-full text-[11px] font-semibold shrink-0 cursor-pointer">Все</button>
+        <button type="button" data-notif-filter="reactions" class="liquid-pill px-3 py-1 rounded-full text-[11px] font-semibold shrink-0 cursor-pointer">Реакции</button>
+        <button type="button" data-notif-filter="comments" class="liquid-pill px-3 py-1 rounded-full text-[11px] font-semibold shrink-0 cursor-pointer">Комментарии</button>
+        <button type="button" data-notif-filter="replies" class="liquid-pill px-3 py-1 rounded-full text-[11px] font-semibold shrink-0 cursor-pointer">Ответы</button>
+      </div>
+
+      <div id="notif-list" class="max-h-[62dvh] sm:max-h-[420px] overflow-y-auto overscroll-contain p-2.5 space-y-2"></div>
+    </div>

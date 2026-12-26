@@ -1,0 +1,73 @@
+  <!-- MODAL: EDIT / ADD GENRES & TAGS FOR ANY GAME -->
+  <div id="meta-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-5 bg-black/75 backdrop-blur-md anim-modal-bg">
+    <div class="liquid-glass-strong anim-modal-panel w-full max-w-xl max-h-[90dvh] rounded-t-[28px] sm:rounded-[30px] flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="text-base sm:text-lg font-bold text-white truncate">Жанры, метки и теги</h2>
+          <p id="meta-modal-subtitle" class="text-xs text-slate-400 truncate"></p>
+        </div>
+        <button id="btn-close-meta-modal" type="button" class="liquid-pill p-2 rounded-full cursor-pointer shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto overscroll-contain flex-1 space-y-5">
+        <!-- Genres Editor -->
+        <div class="space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-[#66c0f4]">Жанры</div>
+          <div id="meta-current-genres" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-2">
+            <input id="meta-add-genre-input" type="text" maxlength="40" placeholder="Добавить свой жанр..." class="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-white/[0.07] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#66c0f4]" />
+            <button id="btn-meta-add-genre" type="button" class="liquid-pill px-4 py-2 rounded-full text-xs font-bold text-[#66c0f4] cursor-pointer shrink-0">+ Добавить</button>
+          </div>
+          <div id="meta-quick-genres" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+
+        <!-- Labels / Метки Editor (Steam + Custom Labels) -->
+        <div class="border-t border-white/10 pt-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-[#38e8b0]">Метки</div>
+          <div id="meta-current-labels" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-2">
+            <input id="meta-add-label-input" type="text" maxlength="40" placeholder="Добавить свою метку..." class="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-white/[0.07] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#38e8b0]" />
+            <button id="btn-meta-add-label" type="button" class="liquid-pill px-4 py-2 rounded-full text-xs font-bold text-[#38e8b0] cursor-pointer shrink-0">+ Добавить</button>
+          </div>
+          <div id="meta-quick-labels" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+
+        <!-- Community Tags / Теги Editor -->
+        <div class="border-t border-white/10 pt-4 space-y-2.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-[#d9ff00]">Теги</div>
+          <div id="meta-current-tags" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex gap-2">
+            <input id="meta-add-tag-input" type="text" maxlength="40" placeholder="Например: Похожа на Dark Souls..." class="flex-1 min-w-0 px-3.5 py-2 rounded-full bg-white/[0.07] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#d9ff00]" />
+            <button id="btn-meta-add-tag" type="button" class="liquid-pill px-4 py-2 rounded-full text-xs font-bold text-[#d9ff00] cursor-pointer shrink-0">+ Добавить</button>
+          </div>
+          <div id="meta-quick-tags" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+
+        <!-- External Critics Ratings (Admin Only) -->
+        <div id="meta-admin-ratings-wrap" class="hidden pt-3 border-t border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Рейтинги критиков</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[9px] font-black tracking-wider bg-[#d9ff00]/15 text-[#d9ff00] border border-[#d9ff00]/35">ADMIN</span>
+            </div>
+            <button id="btn-meta-refresh-ratings" type="button" class="liquid-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-[#66c0f4] hover:text-white cursor-pointer">🔄 Подтянуть авто</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="space-y-1">
+              <span class="text-[11px] text-slate-400">Metacritic (0–100)</span>
+              <input id="meta-mc-score" type="number" min="0" max="100" placeholder="—" class="w-full px-3 py-2 rounded-2xl bg-white/[0.07] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#d9ff00] tabular-nums" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[11px] text-slate-400">OpenCritic (0–100)</span>
+              <input id="meta-oc-score" type="number" min="0" max="100" placeholder="—" class="w-full px-3 py-2 rounded-2xl bg-white/[0.07] border border-white/15 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#d9ff00] tabular-nums" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-white/10 flex justify-end gap-2">
+        <button id="btn-cancel-meta-modal" type="button" class="liquid-pill px-4 py-2 rounded-full text-xs sm:text-sm cursor-pointer">Отмена</button>
+        <button id="btn-save-meta-modal" type="button" class="btn-acid px-5 py-2 rounded-full text-xs sm:text-sm cursor-pointer">Сохранить</button>
+      </div>
+    </div>
+  </div>

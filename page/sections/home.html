@@ -1,0 +1,70 @@
+      <section id="view-home" class="space-y-5 anim-view">
+        <button id="home-year-banner" type="button" data-open-year="1" class="hidden w-full liquid-glass rounded-[28px] p-4 sm:p-5 items-center gap-4 text-left cursor-pointer" style="background:linear-gradient(120deg, rgba(217,255,0,0.20), rgba(102,192,244,0.16));">
+          <span class="text-3xl shrink-0">🎄</span>
+          <span class="flex-1 min-w-0"><span id="home-year-banner-title" class="block text-lg font-black"></span><span class="block text-xs text-slate-300">Игра года, ваши рекорды и самые спорные оценки</span></span>
+          <span class="btn-acid px-4 py-2 rounded-full text-xs shrink-0">Смотреть</span>
+        </button>
+        <!-- Hero KPI Summary Row -->
+        <div id="home-kpi-row" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+
+        <!-- Score Category Distribution (от Слабо до Шедевр) -->
+        <div class="liquid-glass rounded-[28px] p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#66c0f4]/15 text-[#66c0f4] border border-[#66c0f4]/30">Распределение оценок</span>
+              <h2 class="text-lg sm:text-xl font-bold mt-1">Игры по категориям оценок</h2>
+            </div>
+            <span id="home-dist-subtitle" class="text-xs text-slate-400"></span>
+          </div>
+          <!-- Stacked Liquid Glass Progress Bar -->
+          <div id="home-stacked-bar" class="h-4 rounded-full bg-white/[0.06] border border-white/10 overflow-hidden flex p-0.5 gap-0.5"></div>
+          <!-- 4 Category Cards: Слабо -> Неплохо -> Отлично -> Шедевр -->
+          <div id="home-category-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+
+        <!-- Site-wide Top Highest & Top Lowest Rated Games -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="liquid-glass rounded-[28px] p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-[#d9ff00]/15 border border-[#d9ff00]/40 flex items-center justify-center text-[#d9ff00] text-lg">🏆</div>
+                <div>
+                  <h3 class="text-base sm:text-lg font-bold text-white">Самые высокооценённые</h3>
+                  <p class="text-xs text-slate-400">Лучшие игры по среднему баллу сайта</p>
+                </div>
+              </div>
+              <button type="button" data-open-games-top="best" class="liquid-pill px-3 py-1.5 rounded-full text-[11px] font-semibold text-[#d9ff00] flex items-center gap-1 cursor-pointer shrink-0">
+                <span>Весь топ</span><i data-lucide="arrow-right" class="w-3 h-3"></i>
+              </button>
+            </div>
+            <div id="home-top-best" class="space-y-2.5"></div>
+          </div>
+
+          <div class="liquid-glass rounded-[28px] p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-rose-500/15 border border-rose-400/40 flex items-center justify-center text-rose-400 text-lg">💀</div>
+                <div>
+                  <h3 class="text-base sm:text-lg font-bold text-white">Самые низкооценённые</h3>
+                  <p class="text-xs text-slate-400">Игры с самым низким средним баллом</p>
+                </div>
+              </div>
+              <button type="button" data-open-games-top="worst" class="liquid-pill px-3 py-1.5 rounded-full text-[11px] font-semibold text-rose-400 flex items-center gap-1 cursor-pointer shrink-0">
+                <span>Весь топ</span><i data-lucide="arrow-right" class="w-3 h-3"></i>
+              </button>
+            </div>
+            <div id="home-top-worst" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Most Active Critics Leaderboard -->
+        <div class="liquid-glass rounded-[28px] p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d9ff00]/15 text-[#d9ff00] border border-[#d9ff00]/35">Рейтинг активности</span>
+              <h3 class="text-lg sm:text-xl font-bold mt-1">Топ самых активных пользователей</h3>
+            </div>
+          </div>
+          <div id="home-active-users" class="space-y-2.5"></div>
+        </div>
+      </section>

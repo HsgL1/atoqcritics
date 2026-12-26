@@ -1,0 +1,83 @@
+      <section id="view-games" class="hidden space-y-4 anim-view">
+        <div class="liquid-glass rounded-[26px] p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d9ff00]/15 text-[#d9ff00] border border-[#d9ff00]/35">Каталог сообщества</span>
+              <h2 id="games-view-title" class="text-xl sm:text-2xl font-bold mt-1">Топ лучших игр</h2>
+            </div>
+            <span id="games-count-badge" class="text-xs text-slate-400"></span>
+          </div>
+
+          <!-- Games Sub-Tabs: Топ лучших / Топ худших -->
+          <div id="games-subtabs" class="liquid-glass rounded-full p-1 grid grid-cols-2 gap-1 sm:inline-grid sm:w-auto">
+            <button type="button" data-games-tab="best" class="liquid-pill liquid-pill-active px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+              <span>🏆</span>
+              <span>Топ лучших</span>
+            </button>
+            <button type="button" data-games-tab="worst" class="liquid-pill px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+              <span>💀</span>
+              <span>Топ худших</span>
+            </button>
+          </div>
+
+          <!-- Search & Sort -->
+          <div class="flex flex-col md:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <input id="games-search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Поиск игры по названию..." class="w-full pl-4 pr-10 py-2.5 rounded-full bg-white/[0.06] border border-white/12 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#66c0f4] transition" />
+              <button id="clear-games-search" type="button" title="Очистить поиск" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-xs text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer">✕</button>
+            </div>
+            <select id="games-sort" class="px-4 py-2.5 rounded-full bg-[#141b29] border border-white/15 text-sm text-slate-200 cursor-pointer">
+              <option value="rating">По рейтингу топа</option>
+              <option value="most">Больше оценок</option>
+              <option value="newest">Недавно оценённые</option>
+              <option value="alpha">По алфавиту (А–Я)</option>
+            </select>
+          </div>
+
+          <!-- Category Filter Pills + Laconic Filters Toggle -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="games-cat-pills" class="flex flex-wrap items-center gap-1.5"></div>
+            <button id="btn-toggle-games-filters" type="button" class="liquid-pill px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#66c0f4]"></i>
+              <span>Жанры, метки и теги</span>
+              <span id="games-active-filter-badge" class="hidden px-1.5 py-0.2 rounded-full bg-[#d9ff00] text-[#090c12] text-[10px] font-black">0</span>
+            </button>
+          </div>
+
+          <!-- Active Selected Genres / Tags Chips (compact, removable in 1 click) -->
+          <div id="games-active-chips" class="hidden flex-wrap items-center gap-1.5 pt-0.5"></div>
+
+          <!-- Collapsible Genres & Steam User Tags Multi-Select Drawer -->
+          <div id="games-filters-drawer" class="hidden anim-drawer rounded-2xl bg-black/25 border border-white/10 p-3.5 sm:p-4 space-y-4">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#66c0f4]">Жанры Steam</span>
+                <span class="text-[11px] text-slate-400">Можно выбрать несколько</span>
+              </div>
+              <div id="games-genres-strip" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+
+            <div class="border-t border-white/[0.08] pt-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#38e8b0]">Метки</span>
+                <div class="relative w-full sm:w-56">
+                  <input id="games-tag-search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Найти метку..." class="w-full pl-3 pr-8 py-1.5 rounded-full bg-white/[0.07] border border-white/12 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#38e8b0] transition" />
+                  <button id="clear-games-tag-search" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 hover:text-white cursor-pointer">✕</button>
+                </div>
+              </div>
+              <div id="games-tags-strip" class="flex flex-wrap items-center gap-1.5"></div>
+              <button id="btn-toggle-all-tags" type="button" class="hidden text-[11px] font-semibold text-[#7ccaf8] hover:text-[#d9ff00] cursor-pointer"></button>
+            </div>
+
+            <div id="games-community-tags-section" class="hidden border-t border-white/[0.08] pt-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#d9ff00]">Теги</span>
+                <span class="text-[11px] text-slate-400">Пользовательские теги</span>
+              </div>
+              <div id="games-community-tags-strip" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="games-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>

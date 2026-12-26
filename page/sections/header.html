@@ -1,0 +1,21 @@
+    <header class="fixed top-0 left-0 right-0 z-30 px-3 sm:px-6 pt-[calc(0.65rem+env(safe-area-inset-top))] sm:pt-3 pb-2 space-y-2 bg-gradient-to-b from-[#090c12]/90 via-[#090c12]/55 to-transparent pointer-events-none">
+      <div class="pointer-events-auto max-w-6xl mx-auto liquid-glass rounded-full px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+        <button id="nav-brand" type="button" class="flex items-center gap-2 sm:gap-2.5 cursor-pointer group shrink-0">
+          <img src="/logo.jpg" alt="AToQ" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-white/25 group-hover:scale-105 transition" />
+          <span class="text-base sm:text-xl font-black italic atoq-wordmark">AToQcritics</span>
+        </button>
+        <nav class="hidden sm:flex items-center gap-1.5">
+          <button id="nav-home" type="button" class="liquid-pill px-4 py-2 rounded-full text-sm font-medium cursor-pointer">Главная</button>
+          <button id="nav-feed" type="button" class="liquid-pill px-4 py-2 rounded-full text-sm font-medium cursor-pointer">Лента</button>
+          <button id="nav-games" type="button" class="liquid-pill px-4 py-2 rounded-full text-sm font-medium cursor-pointer">Игры</button>
+          <button id="nav-profile" type="button" class="liquid-pill px-4 py-2 rounded-full text-sm font-medium cursor-pointer">Профиль</button>
+        </nav>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="btn-new-review" type="button" class="btn-acid px-3.5 sm:px-4 py-2 rounded-full text-xs sm:text-sm cursor-pointer">+ <span class="hidden sm:inline">Новый </span>обзор</button>
+          <button id="btn-notifications" type="button" title="Уведомления" aria-label="Уведомления" class="hidden sm:inline-flex liquid-pill p-2 rounded-full text-slate-200 hover:text-white relative cursor-pointer items-center justify-center">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#d9ff00] text-[#090c12] text-[10px] font-black flex items-center justify-center shadow-[0_0_12px_rgba(217,255,0,0.65)]">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
