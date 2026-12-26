@@ -6,10 +6,31 @@ const { Pool } = require('pg');
 
 const PORT = process.env.PORT || 3000;
 const STEAM_API_KEY = (process.env.STEAM_API_KEY || '').trim().replace(/^["']|["']$/g, '');
-const SESSION_SECRET = (process.env.SESSION_SECRET || 'atoqcritics-dev-secret-change-me').trim();
 const DATABASE_URL = (process.env.DATABASE_URL || '').trim().replace(/^["']|["']$/g, '');
 const OPENCRITIC_API_KEY = (process.env.OPENCRITIC_API_KEY || process.env.RAPIDAPI_KEY || '').trim().replace(/^["']|["']$/g, '');
 const RAWG_API_KEY = (process.env.RAWG_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+
+// The key that signs login cookies. Whoever knows it can log in as anyone, so a key that
+// was ever written down in a public place must not be used. These are SHA-256 hashes of such keys.
+const KNOWN_KEYS = new Set([
+  '409e2ef5a01a247580b14e21fbe918dc5bbc611fc7889d9994c455054595921f',
+  '0e5f11316f32b0d58728ba26600eeb3225297588d4bab14af50fa9fb164c953b'
+]);
+function loadSessionSecret() {
+  const own = (process.env.SESSION_SECRET || '').trim();
+  const bare = own.replace(/^["']|["']$/g, '');
+  if (bare && !KNOWN_KEYS.has(crypto.createHash('sha256').update(bare).digest('hex'))) return own;
+  // The site keeps working without a good key of its own: it makes one from the server's other
+  // secrets, which stay the same between restarts, so people don't have to log in again each time.
+  if (STEAM_API_KEY && DATABASE_URL) {
+    console.warn('[Session] SESSION_SECRET не задан или небезопасен. Ключ входа составлен из других секретов сервера.');
+    return crypto.createHmac('sha256', STEAM_API_KEY).update('atoq-session-key:' + DATABASE_URL).digest('hex');
+  }
+  console.warn('[Session] SESSION_SECRET не задан или небезопасен. Ключ входа случайный: после перезапуска придётся войти заново.');
+  return crypto.randomBytes(32).toString('hex');
+}
+const SESSION_SECRET = loadSessionSecret();
+
 const ADMIN_STEAM_IDS = new Set(
   (process.env.ADMIN_STEAM_IDS || '76561198211793707')
     .split(',')
