@@ -85,7 +85,7 @@
     function sharpImg(appId, img) {
       const src = realImg(img);
       if (!(appId > 0) || !/\/capsule_(231x87|184x69|sm_120)/.test(src)) return src;
-      return /\/[0-9a-f]{40}\//.test(src) ? '' : src.replace(/\/capsule_[^/]*$/, '/header.jpg');
+      return /\/[0-9a-f]{40}\//.test(src) ? `/api/steam/art/${appId}` : src.replace(/\/capsule_[^/]*$/, '/header.jpg');
     }
     const coverSrc = (appId, title, img) => sharpImg(appId, img) || (appId > 0 ? `/api/steam/cover/${appId}` : makeFallbackCover(title));
 
@@ -105,7 +105,8 @@
       const src = appId > 0
         ? `${dir}.jpg`
         : (realImg(img) || makeVerticalFallbackPoster(title));
-      return `<img class="cover ${cls}" data-kind="poster"${appId > 0 ? ` srcset="${dir}.jpg 300w, ${dir}_2x.jpg 600w" sizes="${sizes}"` : ''} src="${esc(src)}" draggable="false" data-appid="${appId}" data-title="${esc(title)}" data-header-img="${esc(sharpImg(appId, img))}" loading="lazy" decoding="async" onload="handlePosterLoad(this)" onerror="handlePosterError(this)" alt="" width="600" height="900" />`;
+      const sharp = appId > 0 ? ` srcset="${dir}.jpg 300w, ${dir}_2x.jpg 600w" sizes="${sizes}"` : '';
+      return `<img class="cover ${cls}" data-kind="poster"${sharp} src="${esc(src)}" draggable="false" data-appid="${appId}" data-title="${esc(title)}" data-header-img="${esc(sharpImg(appId, img))}" loading="lazy" decoding="async" onload="handlePosterLoad(this)" onerror="handlePosterError(this)" alt="" width="600" height="900" />`;
     }
 
     const avatarImg = (src, cls = '') => `<img class="avatar ${cls}" src="${esc(src || '/logo.jpg')}" alt="" width="40" height="40" loading="lazy" />`;
