@@ -340,6 +340,8 @@ position: absolute;
 position: relative;
 }.block {
 display: block;
+}.inline {
+display: inline;
 }.flex {
 display: flex;
 }.\!grid {

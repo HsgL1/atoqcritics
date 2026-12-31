@@ -461,7 +461,6 @@
     .rv-by .ach-all { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--on-surface); }
     .rv-by .ach-all .icon { width: 16px; height: 16px; }
     .rv.is-found { outline: 2px solid var(--neutral); outline-offset: var(--space-sm); }
-    .rv-head h2 { max-width: calc(100% - 84px); }
     .rv-head a { padding-block: var(--space-sm); }
     .rv-acts-in { position: relative; }
     .acts { position: relative; }
@@ -720,7 +719,6 @@
     @media (max-width: 639px) {
       .shell > main { padding-top: calc(92px + env(safe-area-inset-top)); padding-bottom: calc(112px + env(safe-area-inset-bottom) + var(--kb-height, 0px)); }
       .phone-only { display: inline-flex; }
-      .rv-head h2 { max-width: none; }
       .p-duel .avatar { margin-inline: calc(-1 * var(--space-ctl)); }
       .toasts { justify-items: center; bottom: calc(84px + env(safe-area-inset-bottom)); }
       .year-line .soft { display: none; }
@@ -775,3 +773,27 @@
     .lead:has(.lead-none) { padding-top: var(--space-xl); row-gap: var(--space-md); }
     /* профиль без обзоров: полки нет, поэтому отступ под аватаркой держит следующий блок */
     .p-scores.hidden ~ #profile-taste { padding-top: var(--space-section); }
+    /* читаемость: на бумажной фактуре серый и тонкий текст терялся, поэтому второстепенное на ступень ярче.
+       Цвета те же, из DESIGN.md: приглушённый становится soft, а soft основным. */
+    .shell > main, .gate { --on-surface-muted: var(--on-surface-soft); }
+    main .soft, .critics, .p-line, .p-ends ul, .gate-note, .empty { color: var(--on-surface); }
+    .p-ends li { font-weight: 600; }
+    .p-ends b { font: italic 900 1.05em/1 var(--font-display); letter-spacing: -0.02em; margin-left: var(--space-xs); }
+    /* все достижения: кубок и слова в одну строку */
+    .rv-by .ach-all { white-space: nowrap; line-height: 1.3; }
+    .rv-by .ach-all .icon { flex: none; width: 14px; height: 14px; }
+    /* балл стоит сразу за последним словом названия, в сколько бы строк оно ни встало:
+       название держит справа место под ценник, а ценник заезжает на это место */
+    .rv-head { display: block; text-wrap: balance; }
+    .rv-head h2, .best .pick { display: inline; padding-right: 76px; }
+    .rv-head > .tag, .best li > .tag { top: -4px; margin: calc(-1 * var(--space-sm)) 0 calc(-1 * var(--space-sm)) -60px; vertical-align: baseline; }
+    .rv-head .critics { margin-top: var(--space-sm); }
+    .best li { display: block; padding-block: var(--space-xs); text-wrap: balance; }
+    .pick { overflow-wrap: anywhere; }
+    /* на узком экране длинное слово может занять всю строку, тогда ценник сам уходит под него */
+    @media (max-width: 639px) {
+      .rv-head, .best li { word-spacing: 12px; }
+      .rv-head > *, .best li > * { word-spacing: normal; }
+      .rv-head h2, .best .pick { padding-right: 0; }
+      .rv-head > .tag, .best li > .tag { margin-left: 0; }
+    }

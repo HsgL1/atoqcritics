@@ -29,7 +29,7 @@
     function renderAchievementsBadge(rev) {
       if (!rev.achTotal || rev.achTotal <= 0 || rev.achUnlocked === null || rev.achUnlocked === undefined) return '';
       if (rev.achUnlocked >= rev.achTotal) {
-        return `<span class="ach-all" title="Выбиты все достижения в Steam"><i data-lucide="trophy" class="icon"></i>все ${rev.achTotal} ${pluralRu(rev.achTotal, 'достижение', 'достижения', 'достижений')}</span>`;
+        return `<span class="ach-all" title="Выбиты все ${rev.achTotal} ${pluralRu(rev.achTotal, 'достижение', 'достижения', 'достижений')} в Steam"><i data-lucide="trophy" class="icon"></i>все достижения</span>`;
       }
       const pct = Math.round((rev.achUnlocked / rev.achTotal) * 100);
       return `<span title="Достижения в Steam, ${pct}%">${rev.achUnlocked} из ${rev.achTotal} ${pluralRu(rev.achTotal, 'достижения', 'достижений', 'достижений')}</span>`;
