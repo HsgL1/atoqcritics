@@ -136,7 +136,7 @@
       // 3) Лучшие и худшие игры сайта
       function renderSiteGameRow(g, cls) {
         const who = g.count === 1 ? `Оценка от ${esc(g.authors[0])}` : `${g.count} ${pluralRu(g.count, 'оценка', 'оценки', 'оценок')}`;
-        return `<li class="go" title="${who}"><span class="pick ${cls}">${esc(g.title)}</span>${scoreTag(g.avg)}<button type="button" class="hit" data-home-jump-game="${esc(g.title)}" aria-label="Открыть в ленте: ${esc(g.title)}"></button></li>`;
+        return `<li class="go" title="${who}"><span class="pick ${cls}">${esc(g.title)}</span> ${scoreTag(g.avg)}<button type="button" class="hit" data-home-jump-game="${esc(g.title)}" aria-label="Открыть в ленте: ${esc(g.title)}"></button></li>`;
       }
 
       const bestGames = [...uniqueGames].sort((a, b) => b.avg - a.avg || b.count - a.count).slice(0, 5);
