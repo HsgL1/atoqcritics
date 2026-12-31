@@ -71,8 +71,9 @@
     }
 
     // Пока открыто окно, страница под ним не ловит фокус. После закрытия фокус возвращается на место.
+    const CAL_WINDOWS = ['cal-add-modal', 'cal-date-modal', 'cal-bday-modal', 'cal-meet-modal'];
     (function guardWindows() {
-      const outer = ['review-modal', 'admin-modal', 'meta-modal', 'logout-modal'].map(id => document.getElementById(id));
+      const outer = ['review-modal', 'admin-modal', 'meta-modal', 'logout-modal', ...CAL_WINDOWS].map(id => document.getElementById(id));
       const game = document.getElementById('game-modal');
       const under = [...document.querySelectorAll('#app-shell > header, #app-shell > main, #mobile-bottom-nav, #notif-panel')];
       const isOpen = el => !el.classList.contains('hidden');
@@ -96,7 +97,11 @@
       }
 
       let lastFocus = null;
-      document.addEventListener('focusin', e => { lastFocus = e.target; });
+      document.addEventListener('focusin', e => {
+        // Окно само ставит фокус в поле раньше, чем попадает в stack: возвращать надо не туда
+        const win = e.target.closest('.scrim');
+        if (!win || stack.some(x => x.el === win)) lastFocus = e.target;
+      });
       const watch = new MutationObserver(sync);
       [game, ...outer].forEach(el => watch.observe(el, { attributes: true, attributeFilter: ['class'] }));
 

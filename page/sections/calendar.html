@@ -1,0 +1,22 @@
+      <section id="view-calendar" class="view hidden anim-view" aria-label="Календарь">
+        <div class="wrap cal-page">
+          <header class="cal-top">
+            <h1 class="display" id="cal-h" tabindex="-1">Календарь</h1>
+            <button id="btn-cal-month" type="button" class="link" aria-label="Месяц по дням" aria-expanded="false" aria-controls="cal-side"><i data-lucide="calendar" class="icon"></i><span>Месяц</span></button>
+            <div class="cal-acts">
+              <button id="btn-cal-add" type="button" class="btn-2" aria-haspopup="dialog"><i data-lucide="plus" class="icon"></i>Добавить игру</button>
+              <button id="btn-cal-meet" type="button" class="link" aria-haspopup="dialog">Встреча</button>
+              <button id="btn-cal-bday" type="button" class="link" aria-haspopup="dialog"></button>
+            </div>
+            <div id="cal-people" class="cal-people" role="group" aria-label="Чей список показать"></div>
+          </header>
+          <!-- Месяц по дням: сбоку от ленты, а на узком экране за кнопкой «Месяц» -->
+          <aside id="cal-side" class="cal-side" aria-label="Месяц по дням"></aside>
+          <div id="cal-person"></div>
+          <div id="cal-lead"></div>
+          <div id="cal-list" class="cal-list"></div>
+        </div>
+        <svg id="cal-torn" class="torn cal-torn hidden" viewBox="0 0 1600 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 67.6L16 71.4L30 73.0L49 73.5L71 76.2L91 78.5L106 81.4L133 82.0L149 85.0L179 85.3L198 86.9L212 86.0L230 82.1L245 82.0L272 79.5L295 79.5L314 77.3L328 73.8L345 75.0L365 71.5L388 70.1L406 70.3L431 66.3L454 66.5L481 66.7L499 67.6L514 65.2L540 64.3L562 64.4L586 68.3L609 69.6L627 69.4L650 69.5L671 70.9L700 69.3L724 66.9L749 68.3L779 66.9L797 63.3L821 58.9L842 56.8L857 54.2L883 50.6L900 49.0L928 43.2L949 42.2L977 39.4L1004 33.7L1025 32.0L1053 32.5L1068 28.3L1085 28.0L1106 29.3L1124 26.9L1144 29.1L1167 32.7L1191 32.3L1215 34.8L1229 36.9L1255 39.0L1282 38.9L1301 39.1L1325 40.4L1339 41.7L1355 42.9L1369 41.8L1384 42.5L1404 42.3L1432 44.6L1447 42.6L1466 42.5L1481 44.1L1511 41.1L1532 38.5L1547 39.1L1564 40.7L1580 36.8L1600 38.7L1600 52.1L1580 49.1L1564 53.1L1547 49.0L1532 54.1L1511 58.9L1481 58.8L1466 57.7L1447 54.5L1432 55.5L1404 53.9L1384 57.5L1369 55.2L1355 55.9L1339 52.4L1325 50.9L1301 52.7L1282 52.9L1255 51.0L1229 49.4L1215 48.7L1191 46.9L1167 41.5L1144 43.1L1124 41.2L1106 38.2L1085 38.4L1068 41.2L1053 41.7L1025 47.2L1004 51.0L977 49.8L949 56.4L928 59.1L900 62.1L883 61.4L857 65.0L842 67.5L821 70.4L797 73.6L779 78.6L749 83.7L724 84.8L700 82.6L671 84.3L650 85.3L627 78.2L609 82.6L586 83.6L562 81.3L540 80.0L514 77.0L499 74.7L481 78.2L454 75.7L431 78.9L406 82.3L388 80.8L365 83.3L345 89.6L328 89.9L314 87.2L295 88.8L272 91.1L245 99.9L230 99.9L212 94.8L198 101.2L179 102.5L149 98.8L133 95.2L106 94.4L91 89.8L71 86.5L49 89.4L30 84.2L16 81.1L0 80.1Z"/></svg>
+        <!-- Без даты и уже вышедшие -->
+        <div id="cal-later" class="wrap cal-later"></div>
+      </section>

@@ -47,7 +47,7 @@ function readOwnRelease(value) {
   const kind = value && value.kind;
   if (kind === 'tba') return { kind, period: null };
   const period = String((value && value.period) || '');
-  if (!Object.hasOwn(PERIODS, String(kind)) || !PERIODS[kind].test(period)) throw new Refusal(400, 'Укажите дату выхода или выберите «Неизвестно»');
+  if (!Object.hasOwn(PERIODS, String(kind)) || !PERIODS[kind].test(period)) throw new Refusal(400, 'Укажи дату выхода или выбери «Неизвестно»');
   if (kind === 'day' && new Date(period + 'T00:00:00Z').toISOString().slice(0, 10) !== period) throw new Refusal(400, 'Такого дня в календаре нет');
   return { kind, period };
 }
@@ -55,8 +55,8 @@ function readOwnRelease(value) {
 function readMeetup(body) {
   const title = cleanText(body && body.title, 80);
   const startsAt = Number(body && body.startsAt);
-  if (!title) throw new Refusal(400, 'Напишите, что за встреча');
-  if (!Number.isSafeInteger(startsAt)) throw new Refusal(400, 'Укажите день и время встречи');
+  if (!title) throw new Refusal(400, 'Напиши, что за встреча');
+  if (!Number.isSafeInteger(startsAt)) throw new Refusal(400, 'Укажи день и время встречи');
   if (startsAt < Date.now()) throw new Refusal(400, 'Это время уже прошло');
   if (startsAt > Date.now() + 3 * YEAR_MS) throw new Refusal(400, 'Слишком далёкая дата');
   return { title, startsAt, note: cleanText(body.note, 200) };
@@ -75,7 +75,7 @@ router.get('/api/calendar/upcoming', requireAuth, async (req, res) => {
     res.json(term.length >= 2 ? await searchUpcoming(term) : await popularUpcoming(page));
   } catch (err) {
     console.warn('Календарь: список будущих игр не загрузился:', err.message);
-    res.status(502).json({ error: 'Steam не отвечает. Попробуйте ещё раз через минуту.' });
+    res.status(502).json({ error: 'Steam не отвечает. Попробуй ещё раз через минуту.' });
   }
 });
 
@@ -84,7 +84,7 @@ async function addSteamGame(appId) {
   try {
     [game] = await fetchSteamGames([appId]);
   } catch {
-    throw new Refusal(502, 'Steam не отвечает. Попробуйте ещё раз через минуту.');
+    throw new Refusal(502, 'Steam не отвечает. Попробуй ещё раз через минуту.');
   }
   if (!game) throw new Refusal(404, 'Такой игры в Steam нет');
   if (game.released) throw new Refusal(400, 'Эта игра уже вышла');
@@ -93,7 +93,7 @@ async function addSteamGame(appId) {
 
 async function addOwnGame(body) {
   const title = cleanText(body.title, 120);
-  if (!title) throw new Refusal(400, 'Впишите название игры');
+  if (!title) throw new Refusal(400, 'Впиши название игры');
   const release = readOwnRelease(body.release);
   const key = 'own_' + title.toLowerCase();
   // Такая же игра уже ждёт в календаре: дату, которую поставили раньше, не трогаем
@@ -109,7 +109,7 @@ router.post('/api/calendar/waits', requireAuth, handle(async (req, res) => {
   const body = req.body || {};
   const me = req.user.steam_id;
   const { rows: mine } = await pool.query('SELECT COUNT(*) AS n FROM calendar_waits WHERE user_steam_id = $1', [me]);
-  if (Number(mine[0].n) >= MAX_WAITS) throw new Refusal(400, `В списке уже ${MAX_WAITS} игр. Уберите что-нибудь, и место появится.`);
+  if (Number(mine[0].n) >= MAX_WAITS) throw new Refusal(400, `В списке уже ${MAX_WAITS} игр. Убери что-нибудь, и место появится.`);
 
   let key;
   const appId = Number(body.appId);
@@ -118,7 +118,7 @@ router.post('/api/calendar/waits', requireAuth, handle(async (req, res) => {
     const { rows } = await pool.query('SELECT 1 FROM calendar_games WHERE game_key = $1', [key]);
     if (!rows[0]) throw new Refusal(404, 'Этой игры в календаре уже нет');
   } else if (appId) {
-    if (!Number.isInteger(appId) || appId < 1 || appId > 2147483647) throw new Refusal(400, 'Укажите игру');
+    if (!Number.isInteger(appId) || appId < 1 || appId > 2147483647) throw new Refusal(400, 'Укажи игру');
     key = await addSteamGame(appId);
   } else {
     key = await addOwnGame(body);
@@ -167,7 +167,7 @@ router.delete('/api/calendar/birthday', requireAuth, handle(async (req, res) => 
 router.post('/api/calendar/meetups', requireAuth, handle(async (req, res) => {
   const m = readMeetup(req.body);
   const { rows } = await pool.query('SELECT COUNT(*) AS n FROM calendar_meetups WHERE author_steam_id = $1 AND starts_at > $2', [req.user.steam_id, Date.now()]);
-  if (Number(rows[0].n) >= MAX_MEETUPS) throw new Refusal(400, 'Слишком много встреч впереди. Уберите лишние.');
+  if (Number(rows[0].n) >= MAX_MEETUPS) throw new Refusal(400, 'Слишком много встреч впереди. Убери лишние.');
   const id = 'meet_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
   await pool.query(`
     INSERT INTO calendar_meetups (id, author_steam_id, title, note, starts_at, created_at) VALUES ($1, $2, $3, $4, $5, $6)

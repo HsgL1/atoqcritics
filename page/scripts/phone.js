@@ -15,7 +15,7 @@
 
       function liftActiveField(el) {
         if (!el || !isTouchDevice()) return;
-        if (el.closest('#review-modal') || el.closest('#meta-modal')) {
+        if (el.closest('.scrim')) {
           setTimeout(() => {
             try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
           }, 120);
