@@ -4,7 +4,8 @@ const CONTEXT = { language: 'russian', country_code: 'KZ', steam_realm: 1 };
 const DATA = { include_release: true, include_assets: true };
 const GAME = 0;
 const DLC = 4;
-const PAGE_SIZE = 20;
+// Поиск Steam разбивает выдачу по 25 игр на страницу и игнорирует меньший count.
+const PAGE_SIZE = 25;
 const POPULAR_TTL_MS = 60 * 60 * 1000;
 const SEARCH_TTL_MS = 10 * 60 * 1000;
 const RETRY_AFTER_MS = 5 * 60 * 1000;
