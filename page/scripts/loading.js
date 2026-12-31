@@ -11,17 +11,23 @@
         return s;
       } catch { return null; }
     }
+    function writeSnapshot(data) {
+      try {
+        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(data));
+        return true;
+      } catch { return false; }
+    }
     function saveSnapshot() {
       if (!snapshotAllowed || !currentUser) return;
-      try {
-        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
-          savedAt: Date.now(),
-          user: currentUser,
-          users,
-          reviews: reviews.map(({ _loadingRatings, ...r }) => r),
-          lists: userGameLists
-        }));
-      } catch { clearSnapshot(); }
+      const main = {
+        savedAt: Date.now(),
+        user: currentUser,
+        users,
+        reviews: reviews.map(({ _loadingRatings, ...r }) => r),
+        lists: userGameLists
+      };
+      // No room for everything: the calendar goes first, it is the quickest to load again
+      if (!writeSnapshot({ ...main, calendar: calData }) && !writeSnapshot(main)) clearSnapshot();
     }
     function clearSnapshot() {
       try { localStorage.removeItem(SNAPSHOT_KEY); } catch {}
@@ -31,6 +37,8 @@
       clearSnapshot();
     }
     window.addEventListener('pagehide', saveSnapshot);
+    // A phone can close a hidden app without any other warning
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveSnapshot(); });
 
     // GET that waits while the free server is waking up: retries until our own server answers.
     async function fetchWhenAwake(url, tries = 40) {
@@ -76,15 +84,25 @@
       }
 
       const bannedParam = params.get('banned') === '1';
-      const snapshot = (authErr || bannedParam) ? null : readSnapshot();
+      let snapshot = (authErr || bannedParam) ? null : readSnapshot();
       if (snapshot) {
-        currentUser = snapshot.user;
-        users = snapshot.users;
-        reviews = snapshot.reviews;
-        userGameLists = snapshot.lists;
-        profileUserId = currentUser.steam_id;
-        restoreSavedRoute();
-        revealApp();
+        try {
+          currentUser = snapshot.user;
+          users = snapshot.users;
+          reviews = snapshot.reviews;
+          userGameLists = snapshot.lists;
+          calData = readCalendarCopy(snapshot.calendar);
+          profileUserId = currentUser.steam_id;
+          restoreSavedRoute();
+          revealApp();
+        } catch {
+          // A damaged copy must not stop the site: it opens as if there was none
+          clearSnapshot();
+          snapshot = calData = null;
+          users = [];
+          reviews = [];
+          userGameLists = [];
+        }
       }
 
       const wakeTimer = setTimeout(() => showWakeNote(true), 2500);
@@ -132,6 +150,7 @@
       }
 
       if (!sameUser) {
+        if (snapshot) calData = null; // the calendar of the person who was here before
         profileUserId = currentUser.steam_id;
         restoreSavedRoute();
       }
@@ -149,9 +168,19 @@
       loadMyLibrary();
       loadNotifications();
       connectNotificationStream();
+      warmUp();
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && currentUser) loadNotifications();
       });
+    }
+
+    // Loads ahead what a tap would otherwise have to wait for: the calendar and the first page
+    // of both game lists.
+    async function warmUp() {
+      browseFirst.refresh().catch(() => {});
+      calAddFirst.refresh().catch(() => {});
+      if (!calFresh) await loadCalendar();
+      warmCalendarArt();
     }
 
     async function loadUsers() {

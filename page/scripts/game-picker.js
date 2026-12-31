@@ -30,6 +30,13 @@
     // Ровные плашки на месте будущих игр
     const pickSkeleton = '<div class="pick-g skel"><span></span><span></span></div>'.repeat(8);
 
+    async function loadBrowse(page) {
+      const r = await fetch(`/api/steam/browse?page=${page}&limit=${MODAL_PAGE_SIZE}`);
+      if (!r.ok) throw new Error('Каталог Steam не загрузился');
+      return r.json();
+    }
+    const browseFirst = readyList(() => loadBrowse(1));
+
     function renderModalPagination(curPage, totalPages) {
       const el = document.getElementById('steam-search-pagination');
       if (!el) return;
@@ -113,12 +120,13 @@
 
       // Весь каталог Steam — без ключевых слов листаем популярный каталог постранично!
       if (q.length < 2) {
-        status.textContent = 'Загружаю каталог Steam…';
-        if (animate) box.innerHTML = pickSkeleton;
+        const ready = modalSearchPage === 1 ? browseFirst.peek() : null;
+        if (!ready) {
+          status.textContent = 'Загружаю каталог Steam…';
+          if (animate) box.innerHTML = pickSkeleton;
+        }
         try {
-          const r = await fetch(`/api/steam/browse?page=${modalSearchPage}&limit=${MODAL_PAGE_SIZE}`);
-          if (mySeq !== steamSearchSeq) return;
-          const d = await r.json();
+          const d = ready || await (modalSearchPage === 1 ? browseFirst.refresh() : loadBrowse(modalSearchPage));
           if (mySeq !== steamSearchSeq) return;
           const rawList = d.games || [];
           const list = modalMode === 'review' ? rawList.filter(g => !hasUserReviewedGame(g.appId, g.title)) : rawList;

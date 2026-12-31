@@ -5,7 +5,7 @@ const { getBaseUrl } = require('../http');
 const { setAuthCookie, clearAuthCookie, COOKIE_NAME } = require('../session');
 const { pool } = require('../db');
 const { fetchSteamProfile } = require('../steam-api');
-const { requireAuth, needsAccessCode } = require('../access');
+const { requireAuth, needsAccessCode, forgetVisitor } = require('../access');
 
 const router = express.Router();
 
@@ -129,6 +129,7 @@ router.get('/auth/steam/return', async (req, res) => {
       Date.now(),
       prof.found
     ]);
+    forgetVisitor(steamId);
 
     const banCheck = await pool.query('SELECT is_banned FROM users WHERE steam_id = $1', [steamId]);
     if (banCheck.rows[0] && banCheck.rows[0].is_banned && !ADMIN_STEAM_IDS.has(String(steamId))) {
@@ -157,6 +158,7 @@ router.get('/api/me', async (req, res) => {
           `UPDATE users SET name = $1, avatar = CASE WHEN $2 <> '' THEN $2 ELSE avatar END, profile_url = $3 WHERE steam_id = $4 RETURNING *`,
           [prof.name, prof.avatar, prof.profileUrl, req.user.steam_id]
         );
+        forgetVisitor(req.user.steam_id);
         if (rows[0]) req.user = rows[0];
       }
     } catch (e) {
