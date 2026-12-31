@@ -5,7 +5,7 @@ const { getBaseUrl } = require('../http');
 const { setAuthCookie, clearAuthCookie, COOKIE_NAME } = require('../session');
 const { pool } = require('../db');
 const { fetchSteamProfile } = require('../steam-api');
-const { requireAuth } = require('../access');
+const { requireAuth, needsAccessCode } = require('../access');
 
 const router = express.Router();
 
@@ -58,7 +58,7 @@ function readSteamAnswer(query) {
 }
 
 router.get('/auth/steam', (req, res) => {
-  if (req.activeAccessCode && !req.pinValid && !isAdminUser(req.user)) {
+  if (needsAccessCode(req)) {
     return res.redirect('/?auth_err=' + encodeURIComponent('Сначала введите 4-значный код доступа'));
   }
   if (!STEAM_API_KEY) {
@@ -168,7 +168,7 @@ router.get('/api/me', async (req, res) => {
     return res.json({ user: null, banned: true, pinRequired: false });
   }
   const isAdm = isAdminUser(req.user);
-  const pinRequired = Boolean(req.activeAccessCode && !req.pinValid && !isAdm);
+  const pinRequired = needsAccessCode(req);
   if (pinRequired) {
     return res.json({ user: null, banned: false, pinRequired: true });
   }

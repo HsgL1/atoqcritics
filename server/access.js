@@ -101,6 +101,11 @@ async function loadVisitor(req, res, next) {
   next();
 }
 
+// Код доступа не спрашивают у админа и у тех, кого админ отметил доверенными.
+function needsAccessCode(req) {
+  return Boolean(req.activeAccessCode && !req.pinValid && !isAdminUser(req.user) && !(req.user && req.user.is_trusted));
+}
+
 function requireAuth(req, res, next) {
   if (req.bannedUser) {
     return res.status(403).json({ error: 'Ваш аккаунт заблокирован администратором', banned: true });
@@ -108,7 +113,7 @@ function requireAuth(req, res, next) {
   if (!req.user) {
     return res.status(401).json({ error: 'Требуется авторизация через Steam' });
   }
-  if (req.activeAccessCode && !req.pinValid && !isAdminUser(req.user)) {
+  if (needsAccessCode(req)) {
     return res.status(403).json({ error: 'Требуется 4-значный код доступа', pinRequired: true });
   }
   next();
@@ -130,6 +135,7 @@ module.exports = {
   pinAttempts,
   visitorKey,
   loadVisitor,
+  needsAccessCode,
   requireAuth,
   requireAdmin
 };
