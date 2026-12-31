@@ -51,6 +51,22 @@
       } else el.setAttribute(attr, String(on));
     }
 
+    // Список, который лежит наготове: окно открывается с ним сразу. Устаревший тоже показывается сразу,
+    // а новый загрузится к следующему разу, чтобы строки не прыгали под пальцем.
+    function readyList(load, maxAgeMs = 10 * 60 * 1000) {
+      let data = null, at = 0, loading = null;
+      const refresh = () => (loading ||= load()
+        .then(d => { data = d; at = Date.now(); return d; })
+        .finally(() => { loading = null; }));
+      return {
+        refresh,
+        peek() {
+          if (data && Date.now() - at > maxAgeMs) refresh().catch(() => {});
+          return data;
+        }
+      };
+    }
+
     function paintIcons() {
       if (window.lucide) lucide.createIcons();
     }

@@ -28,6 +28,7 @@ app.use(require('./server/routes/page'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(require('./server/routes/health'));
+app.use(require('./server/routes/steam-art'));
 app.use(loadVisitor);
 app.use(require('./server/routes/auth'));
 app.use(require('./server/routes/admin'));

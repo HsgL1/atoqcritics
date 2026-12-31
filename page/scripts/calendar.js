@@ -2,6 +2,7 @@
     let calData = null;            // последний ответ сервера
     let calError = '';
     let calLoading = null;
+    let calFresh = false;          // календарь уже пришёл с сервера, а не из сохранённой копии
     let calChanges = 0;            // сколько перемен отправлено с этой страницы
     let calVisible = false;        // вкладка сейчас на экране
     let calPerson = null;          // чей список выбран, null: все
@@ -36,6 +37,26 @@
       return d;
     }
 
+    // Календарь из сохранённой копии. Испорченная запись хуже пустой: тогда ждём сервер.
+    function readCalendarCopy(c) {
+      const text = v => typeof v === 'string';
+      const ok = c && [c.games, c.birthdays, c.meetups].every(Array.isArray)
+        && c.games.every(g => g && text(g.key) && text(g.title) && Array.isArray(g.waiters) && g.release && text(g.release.kind) && (g.release.period === null || text(g.release.period)))
+        && c.birthdays.every(b => b && text(b.userId) && Number.isInteger(b.day) && Number.isInteger(b.month))
+        && c.meetups.every(m => m && text(m.id) && text(m.title) && Number.isFinite(m.startsAt));
+      if (!ok) return null;
+      // Прошедшие встречи сервер перестаёт присылать через 12 часов
+      return { games: c.games, birthdays: c.birthdays, meetups: c.meetups.filter(m => m.startsAt > Date.now() - 12 * 60 * 60 * 1000) };
+    }
+
+    // Крупные картинки, с которых начинается экран: пусть скачаются до нажатия на вкладку
+    function warmCalendarArt() {
+      if (!calData || (navigator.connection && navigator.connection.saveData)) return;
+      const { hero, line } = calArrange({ ...calData, games: calGames() });
+      const rows = line.flatMap(p => (p.days || []).flatMap(([, d]) => d.games));
+      [hero, ...rows].filter(g => g && g.appId > 0).slice(0, 3).forEach(g => { new Image().src = `/api/steam/art/${g.appId}`; });
+    }
+
     function calTake(d) {
       calData = { games: d.games || [], birthdays: d.birthdays || [], meetups: d.meetups || [] };
       calError = '';
@@ -56,10 +77,12 @@
             d = await r.json().catch(() => ({}));
             if (!r.ok) throw new Error(d.error || 'Календарь не загрузился.');
           } while (before !== calChanges);
+          calFresh = true;
           calTake(d);
+          saveSnapshot();
         } catch (err) {
-          // Старый календарь на экране лучше ошибки
-          if (calData) return;
+          // Старый календарь на экране лучше ошибки, а пока вкладка закрыта, ошибку показывать некому
+          if (calData || !calVisible) return;
           calError = err.message === 'server is not answering' ? 'Календарь не загрузился: сайт не отвечает.' : err.message;
           if (calVisible) renderCalendar();
         } finally {

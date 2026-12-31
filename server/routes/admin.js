@@ -12,7 +12,8 @@ const {
   setPinCookie,
   requireAuth,
   requireAdmin,
-  setSiteAccessCode
+  setSiteAccessCode,
+  forgetVisitor
 } = require('../access');
 const { hydrateReviews } = require('../reviews');
 
@@ -101,6 +102,7 @@ router.post('/api/admin/users/:steamId/ban', requireAuth, requireAdmin, async (r
       'UPDATE users SET is_banned = $1, banned_at = $2 WHERE steam_id = $3',
       [banned, banned ? Date.now() : null, targetId]
     );
+    forgetVisitor(targetId);
     if (banned) {
       const clientSet = notifClients.get(targetId);
       if (clientSet) {
@@ -123,6 +125,7 @@ router.post('/api/admin/users/:steamId/trusted', requireAuth, requireAdmin, asyn
     const targetId = String(req.params.steamId || '').trim();
     const trusted = Boolean(req.body && req.body.trusted);
     const { rowCount } = await pool.query('UPDATE users SET is_trusted = $1 WHERE steam_id = $2', [trusted, targetId]);
+    forgetVisitor(targetId);
     if (!rowCount) return res.status(404).json({ error: 'Пользователь не найден' });
     res.json({ ok: true, trusted });
   } catch (err) {

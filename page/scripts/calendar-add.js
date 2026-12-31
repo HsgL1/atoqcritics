@@ -3,6 +3,8 @@
     const calAddKey = g => `steam_${g.appId}`;
     const calAddSkeleton = '<li class="cal-f skel" aria-hidden="true"><span></span><span></span></li>'.repeat(6);
 
+    const calAddFirst = readyList(() => calApi('GET', '/upcoming?page=1'));
+
     function calAddRow(g) {
       const text = [g.isDlc ? 'Дополнение' : '', calReleaseText(g.release)].filter(Boolean).join(', ');
       return `
@@ -31,20 +33,23 @@
       const q = document.getElementById('cal-add-input').value.trim();
       const status = document.getElementById('cal-add-status'), list = document.getElementById('cal-add-list'), end = document.getElementById('cal-add-end');
       const search = q.length >= 2;
+      const ready = more || search ? null : calAddFirst.peek();
       if (more) {
         const btn = end.querySelector('button');
         if (btn) btn.disabled = true;
       } else {
         calAddPage = 1;
         calAddItems = [];
-        list.innerHTML = calAddSkeleton;
-        end.innerHTML = '';
         document.getElementById('cal-add-scroll').scrollTop = 0;
-        status.textContent = search ? 'Ищу в Steam…' : 'Загружаю список Steam…';
+        if (!ready) {
+          list.innerHTML = calAddSkeleton;
+          end.innerHTML = '';
+          status.textContent = search ? 'Ищу в Steam…' : 'Загружаю список Steam…';
+        }
       }
       const page = more ? calAddPage + 1 : 1;
       try {
-        const d = await calApi('GET', search ? `/upcoming?q=${encodeURIComponent(q)}` : `/upcoming?page=${page}`);
+        const d = ready || await (search ? calApi('GET', `/upcoming?q=${encodeURIComponent(q)}`) : more ? calApi('GET', `/upcoming?page=${page}`) : calAddFirst.refresh());
         if (mySeq !== calAddSeq) return;
         calAddPage = page;
         const known = new Set(calAddItems.map(g => g.appId));

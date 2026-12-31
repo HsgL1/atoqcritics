@@ -76,6 +76,28 @@ function visitorKey(req) {
   }
 }
 
+// The database is across the ocean: asking it who came adds 0.15 s to every request. So a found
+// person is remembered for a minute. A ban, trust or a new name must work at once, so whoever
+// changes the users table calls forgetVisitor.
+const VISITOR_TTL_MS = 60 * 1000;
+const visitors = new Map();
+let visitorChanges = 0;
+
+async function findVisitor(steamId) {
+  const known = visitors.get(steamId);
+  if (known && Date.now() - known.ts < VISITOR_TTL_MS) return { ...known.user };
+  const before = visitorChanges;
+  const { rows } = await pool.query('SELECT * FROM users WHERE steam_id = $1', [steamId]);
+  // An answer that was on its way while someone changed is already out of date
+  if (rows[0] && before === visitorChanges) visitors.set(steamId, { ts: Date.now(), user: rows[0] });
+  return rows[0] ? { ...rows[0] } : null;
+}
+
+function forgetVisitor(steamId) {
+  visitorChanges++;
+  visitors.delete(String(steamId));
+}
+
 // Runs before every address below it: finds out who came and whether the access code was entered.
 async function loadVisitor(req, res, next) {
   const cookies = parseCookies(req);
@@ -85,8 +107,7 @@ async function loadVisitor(req, res, next) {
   const steamId = verifyCookieValue(cookies[COOKIE_NAME]);
   if (steamId) {
     try {
-      const { rows } = await pool.query('SELECT * FROM users WHERE steam_id = $1', [steamId]);
-      const found = rows[0] || null;
+      const found = await findVisitor(steamId);
       if (found && found.is_banned && !isAdminUser(found)) {
         req.bannedUser = found;
         req.user = null;
@@ -135,6 +156,7 @@ module.exports = {
   pinAttempts,
   visitorKey,
   loadVisitor,
+  forgetVisitor,
   needsAccessCode,
   requireAuth,
   requireAdmin
