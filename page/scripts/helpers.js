@@ -80,24 +80,39 @@
 
     // У своих игр без обложки в базе лежит заглушка, нарисованная ещё в старых цветах. Её рисуем заново.
     const realImg = img => (img && !/^data:image\/svg/.test(img) ? img : '');
-    const coverSrc = (appId, title, img) => realImg(img) || (appId > 0 ? `/api/steam/cover/${appId}` : makeFallbackCover(title));
+    // Поиск Steam отдаёт картинку 231×87, в обзорах она мыльная. Обычную 460×215 берём рядом с ней,
+    // а если у файлов игры зашифрованные папки, адрес знает только сервер.
+    function sharpImg(appId, img) {
+      const src = realImg(img);
+      if (!(appId > 0) || !/\/capsule_(231x87|184x69|sm_120)/.test(src)) return src;
+      return /\/[0-9a-f]{40}\//.test(src) ? `/api/steam/art/${appId}` : src.replace(/\/capsule_[^/]*$/, '/header.jpg');
+    }
+    const coverSrc = (appId, title, img) => sharpImg(appId, img) || (appId > 0 ? `/api/steam/cover/${appId}` : makeFallbackCover(title));
 
-    // Широкая обложка 460×215
-    function headerImg(appId, title, img, cls = '') {
-      return `<img class="cover ${cls}" data-kind="header" src="${esc(coverSrc(appId, title, img))}" data-appid="${appId}" data-title="${esc(title)}" loading="lazy" decoding="async" onerror="handleCoverError(this)" alt="" width="460" height="215" />`;
+    // Широкая обложка 460×215. big: для крупных мест, просит у сервера картинку до 920×430,
+    // а обычная остаётся запасной.
+    function headerImg(appId, title, img, cls = '', big = false) {
+      const usual = coverSrc(appId, title, img);
+      const useBig = big && appId > 0;
+      const src = useBig ? `/api/steam/art/${appId}` : usual;
+      return `<img class="cover ${cls}" data-kind="header" src="${esc(src)}"${useBig ? ` data-usual="${esc(usual)}"` : ''} data-appid="${appId}" data-title="${esc(title)}" loading="lazy" decoding="async" onerror="handleCoverError(this)" alt="" width="460" height="215" />`;
     }
 
     // Высокая обложка 2:3
-    function posterImg(appId, title, img, cls = '') {
+    // В файле library_600x900.jpg на деле 300×450, а в _2x 600×900. Браузер сам берёт нужный по ширине места и экрану.
+    function posterImg(appId, title, img, cls = '', sizes = '170px') {
+      const dir = `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${Number(appId)}/library_600x900`;
       const src = appId > 0
-        ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/library_600x900.jpg`
+        ? `${dir}.jpg`
         : (realImg(img) || makeVerticalFallbackPoster(title));
-      return `<img class="cover ${cls}" data-kind="poster" src="${esc(src)}" draggable="false" data-appid="${appId}" data-title="${esc(title)}" data-header-img="${esc(realImg(img))}" loading="lazy" decoding="async" onload="handlePosterLoad(this)" onerror="handlePosterError(this)" alt="" width="600" height="900" />`;
+      const sharp = appId > 0 ? ` srcset="${dir}.jpg 300w, ${dir}_2x.jpg 600w" sizes="${sizes}"` : '';
+      return `<img class="cover ${cls}" data-kind="poster"${sharp} src="${esc(src)}" draggable="false" data-appid="${appId}" data-title="${esc(title)}" data-header-img="${esc(sharpImg(appId, img))}" loading="lazy" decoding="async" onload="handlePosterLoad(this)" onerror="handlePosterError(this)" alt="" width="600" height="900" />`;
     }
 
     const avatarImg = (src, cls = '') => `<img class="avatar ${cls}" src="${esc(src || '/logo.jpg')}" alt="" width="40" height="40" loading="lazy" />`;
 
     window.handleCoverError = function(img) {
+      if (img.dataset.usual) { const usual = img.dataset.usual; delete img.dataset.usual; img.src = usual; return; }
       const step = Number(img.dataset.fbStep || 0);
       const appId = Number(img.dataset.appid || 0);
       const title = img.dataset.title || img.alt || 'Игра';
@@ -112,6 +127,7 @@
     };
 
     window.handlePosterError = function(img) {
+      img.removeAttribute('srcset');
       const step = Number(img.dataset.fbStep || 0);
       const appId = Number(img.dataset.appid || 0);
       const headerFallback = img.dataset.headerImg || '';

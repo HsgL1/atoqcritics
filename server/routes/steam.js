@@ -136,6 +136,38 @@ router.get('/api/steam/poster/:appId', async (req, res) => {
   return res.status(404).end();
 });
 
+// Большая широкая картинка: в магазине она бывает вдвое крупнее обычной 460×215.
+// Если у игры такой нет, берётся крупный фон библиотеки, а потом то, что есть.
+const WIDE_ART = ['library_header_2x', 'header_2x', 'main_capsule_2x', 'library_hero', 'main_capsule', 'header'];
+const wideArtCache = new Map();
+
+router.get('/api/steam/art/:appId', async (req, res) => {
+  const appId = Number(req.params.appId);
+  if (!Number.isInteger(appId) || appId <= 0) return res.status(404).end();
+  try {
+    if (!wideArtCache.has(appId)) {
+      const payload = {
+        ids: [{ appid: appId }],
+        context: { language: 'english', country_code: 'US', steam_realm: 1 },
+        data_request: { include_assets: true, include_assets_without_overrides: true }
+      };
+      const r = await fetchWithRetry(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(payload))}`, 2);
+      if (!r.ok) return res.status(404).end();
+      const data = await r.response.json();
+      const assets = data?.response?.store_items?.[0]?.assets;
+      const key = assets && WIDE_ART.find(k => assets[k]);
+      const fmt = (assets && assets.asset_url_format) || `steam/apps/${appId}/\${FILENAME}`;
+      wideArtCache.set(appId, key ? 'https://shared.fastly.steamstatic.com/store_item_assets/' + fmt.replace('${FILENAME}', assets[key]) : null);
+    }
+    const url = wideArtCache.get(appId);
+    if (!url) return res.status(404).end();
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.redirect(302, url);
+  } catch {
+    return res.status(404).end();
+  }
+});
+
 const steamBrowseCache = new Map();
 
 router.get('/api/steam/browse', requireAuth, async (req, res) => {

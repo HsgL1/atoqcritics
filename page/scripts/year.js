@@ -41,7 +41,7 @@
     function yearGame(title, r, score, note, main = false) {
       return `
         <figure class="y-game go${main ? ' y-main film-host' : ''}">
-          <div class="y-art">${main ? '<span class="film" aria-hidden="true"></span>' : ''}${headerImg(r.appId, r.gameTitle, r.gameImg)}${scoreTag(score, main ? 'tag-lg' : '')}</div>
+          <div class="y-art">${main ? '<span class="film" aria-hidden="true"></span>' : ''}${headerImg(r.appId, r.gameTitle, r.gameImg, '', true)}${scoreTag(score, main ? 'tag-lg' : '')}</div>
           <figcaption><p class="label muted">${title}</p><h2 class="${main ? 'h-lg' : 'h-md'}">${esc(r.gameTitle)}</h2>${note ? `<p class="soft">${note}</p>` : ''}</figcaption>
           <button type="button" class="hit" data-home-jump-game="${esc(r.gameTitle)}" aria-label="Открыть в ленте: ${esc(r.gameTitle)}"></button>
         </figure>`;

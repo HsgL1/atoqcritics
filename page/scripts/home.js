@@ -38,7 +38,7 @@
           </div>
         </div>
         <figure class="lead-fig">
-          <div class="lead-art"><span class="film" aria-hidden="true"></span>${posterImg(lead.appId, lead.gameTitle, lead.gameImg)}</div>
+          <div class="lead-art"><span class="film" aria-hidden="true"></span>${posterImg(lead.appId, lead.gameTitle, lead.gameImg, '', '400px')}</div>
           <figcaption>${scoreTag(lead.total, 'tag-lg')}<div><p class="h-md">${head ? esc(lead.gameTitle) : m.l}</p>${head ? `<p class="title soft">${m.l}</p>` : ''}</div></figcaption>
         </figure>`;
     }
@@ -58,7 +58,7 @@
       const size = (t, i) => (i === 0 ? (t.length <= 80 ? 'h-lg' : 'h-md') : (i < 3 && t.length <= 90 ? 'h-md' : 'title'));
       box.innerHTML = `
         <h2 class="h-md quiet" id="says-h">Другие сказали короче</h2>
-        <div class="says-art">${headerImg(says[0].appId, says[0].gameTitle, says[0].gameImg)}</div>
+        <div class="says-art">${headerImg(says[0].appId, says[0].gameTitle, says[0].gameImg, '', true)}</div>
         ${says.map((r, i) => `
           <figure class="say go say-${i + 1}">
             <blockquote class="${size(r.text, i)}">${noOrphans(esc(r.text))}</blockquote>
@@ -147,7 +147,7 @@
         : '<li class="soft">Пока нет оценённых игр</li>';
 
       document.getElementById('home-top-worst').innerHTML = worstGames.length
-        ? `<li class="worst-art" aria-hidden="true">${headerImg(worstGames[0].appId, worstGames[0].title, worstGames[0].img)}</li>` + worstGames.map(g => renderSiteGameRow(g, 'title')).join('')
+        ? `<li class="worst-art" aria-hidden="true">${headerImg(worstGames[0].appId, worstGames[0].title, worstGames[0].img, '', true)}</li>` + worstGames.map(g => renderSiteGameRow(g, 'title')).join('')
         : '<li class="soft">Пока нет оценённых игр</li>';
 
       // 4) Кто сколько пишет: линия над человеком тем длиннее, чем больше обзоров

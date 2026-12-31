@@ -282,7 +282,7 @@
       document.getElementById('game-modal-title').textContent = g.title;
       document.getElementById('game-modal-body').innerHTML = `
         <div class="gw">
-          ${posterImg(g.appId, g.title, g.img, 'gw-art')}
+          ${posterImg(g.appId, g.title, g.img, 'gw-art', '240px')}
           <div class="gw-main">
             <div class="gw-score">${scoreTag(g.avg, 'tag-lg')}<div><p class="h-md">${scoreMeta(g.avg).l}</p><p class="label soft num">${g.count} ${pluralRu(g.count, 'оценка', 'оценки', 'оценок')}</p></div></div>
             ${critics ? `<p class="critics">${critics}</p>` : ''}
