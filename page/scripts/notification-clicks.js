@@ -2,15 +2,6 @@
       e.stopPropagation();
       toggleNotifPanel();
     };
-    const mnavNotifBtn = document.getElementById('mnav-notif');
-    if (mnavNotifBtn) {
-      mnavNotifBtn.onclick = e => {
-        e.stopPropagation();
-        toggleNotifPanel();
-      };
-    }
-
-
 
     document.getElementById('btn-notif-clear').onclick = () => {
       notifications = [];
@@ -60,7 +51,7 @@
     };
 
     document.addEventListener('click', e => {
-      if (notifOpen && !e.target.closest('#notif-panel') && !e.target.closest('#btn-notifications') && !e.target.closest('#mnav-notif')) {
+      if (notifOpen && !e.target.closest('#notif-panel') && !e.target.closest('#btn-notifications')) {
         toggleNotifPanel(false);
       }
     });

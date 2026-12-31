@@ -1,17 +1,13 @@
     function updateNotifBadge() {
       const unread = notifications.filter(n => !n.isRead).length;
       const text = unread > 99 ? '99+' : String(unread);
-      ['notif-badge', 'mnav-notif-badge'].forEach(id => {
-        const b = document.getElementById(id);
-        if (b) {
-          b.textContent = text;
-          b.classList.toggle('hidden', unread === 0);
-        }
-      });
+      const b = document.getElementById('notif-badge');
+      if (b) {
+        b.textContent = text;
+        b.classList.toggle('hidden', unread === 0);
+      }
       const btn = document.getElementById('btn-notifications');
       if (btn) btn.setAttribute('aria-label', unread ? `Уведомления, новых: ${text}` : 'Уведомления');
-      const mbtn = document.getElementById('mnav-notif');
-      if (mbtn) mbtn.setAttribute('aria-label', unread ? `Уведомления, новых: ${text}` : 'Уведомления');
     }
 
     function renderNotifPanel() {
@@ -92,6 +88,10 @@
               }
               return;
             }
+            if (n.eventType === 'calendar_updated') {
+              calendarUpdated();
+              return;
+            }
             if (n.eventType === 'user_banned') {
               forgetSnapshot();
               document.getElementById('app-shell').classList.add('hidden');
@@ -124,8 +124,6 @@
       notifOpen = typeof forceState === 'boolean' ? forceState : !notifOpen;
       const panel = document.getElementById('notif-panel');
       if (panel) panel.classList.toggle('hidden', !notifOpen);
-      const mbtn = document.getElementById('mnav-notif');
-      markOn(mbtn, notifOpen, 'aria-expanded');
       markOn(document.getElementById('btn-notifications'), notifOpen, 'aria-expanded');
       if (notifOpen) {
         renderNotifPanel();

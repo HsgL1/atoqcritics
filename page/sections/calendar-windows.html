@@ -1,0 +1,114 @@
+  <!-- Окно календаря: добавить игру. Шаг 1: список Steam, шаг 2: своя игра -->
+  <div id="cal-add-modal" class="scrim hidden anim-modal-bg">
+    <div class="modal cal-add glass anim-modal-panel" role="dialog" aria-modal="true" aria-labelledby="cal-add-title" tabindex="-1">
+      <div class="modal-head">
+        <h2 id="cal-add-title" class="h-md">Какую игру ждёшь?</h2>
+        <button type="button" class="icon-btn" data-cal-close aria-label="Закрыть"><i data-lucide="x" class="icon"></i></button>
+      </div>
+      <div id="cal-add-search" class="cal-step">
+        <div class="cal-add-q field">
+          <label for="cal-add-input">Название игры</label>
+          <div class="srch">
+            <input id="cal-add-input" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="80" />
+            <button id="cal-add-clear" type="button" title="Очистить поиск" aria-label="Очистить поиск" class="srch-x hidden"><i data-lucide="x" class="icon"></i></button>
+          </div>
+        </div>
+        <div id="cal-add-scroll" class="modal-body stack">
+          <p id="cal-add-status" class="label soft" role="status"></p>
+          <ul id="cal-add-list" class="cal-found"></ul>
+          <div id="cal-add-end"></div>
+        </div>
+        <div class="modal-foot modal-foot-bar">
+          <button id="btn-cal-own" type="button" class="link">Нет в Steam? Добавить вручную</button>
+          <button type="button" class="btn-2" data-cal-close>Готово</button>
+        </div>
+      </div>
+      <form id="cal-own-form" class="cal-step hidden" novalidate>
+        <div class="modal-body stack">
+          <div class="field">
+            <label for="cal-own-title">Название игры</label>
+            <input id="cal-own-title" type="text" maxlength="120" autocomplete="off" />
+          </div>
+          <div id="cal-own-date" class="stack"></div>
+          <div class="cal-err" role="alert"></div>
+        </div>
+        <div class="modal-foot modal-foot-bar">
+          <button id="btn-cal-own-back" type="button" class="link">Назад к списку Steam</button>
+          <button type="submit" class="btn-2">Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Окно календаря: дата своей игры -->
+  <div id="cal-date-modal" class="scrim scrim-mid hidden anim-modal-bg">
+    <form class="modal modal-s glass anim-modal-panel" role="dialog" aria-modal="true" aria-labelledby="cal-date-title" tabindex="-1" novalidate>
+      <div class="modal-head">
+        <div><h2 id="cal-date-title" class="h-md">Когда выходит</h2><p id="cal-date-game" class="label soft"></p></div>
+        <button type="button" class="icon-btn" data-cal-close aria-label="Закрыть"><i data-lucide="x" class="icon"></i></button>
+      </div>
+      <div class="modal-body stack">
+        <div id="cal-date-fields" class="stack"></div>
+        <div class="cal-err" role="alert"></div>
+        <div class="modal-foot"><button type="submit" class="btn-2">Сохранить</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Окно календаря: мой день рождения -->
+  <div id="cal-bday-modal" class="scrim scrim-mid hidden anim-modal-bg">
+    <form class="modal modal-s glass anim-modal-panel" role="dialog" aria-modal="true" aria-labelledby="cal-bday-title" tabindex="-1" novalidate>
+      <div class="modal-head">
+        <h2 id="cal-bday-title" class="h-md">Мой день рождения</h2>
+        <button type="button" class="icon-btn" data-cal-close aria-label="Закрыть"><i data-lucide="x" class="icon"></i></button>
+      </div>
+      <div class="modal-body stack">
+        <p class="soft">Его увидят все на сайте. Год не нужен.</p>
+        <div class="cal-dm">
+          <div class="field"><label for="cal-bday-day">День</label><select id="cal-bday-day"></select></div>
+          <div class="field"><label for="cal-bday-month">Месяц</label><select id="cal-bday-month"></select></div>
+        </div>
+        <div class="cal-err" role="alert"></div>
+        <div class="modal-foot">
+          <button id="btn-cal-bday-del" type="button" class="link">Убрать</button>
+          <button type="submit" class="btn-2">Сохранить</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Окно календаря: встреча. Удаление спрашивает тут же -->
+  <div id="cal-meet-modal" class="scrim scrim-mid hidden anim-modal-bg">
+    <form class="modal modal-s glass anim-modal-panel" role="dialog" aria-modal="true" aria-labelledby="cal-meet-title" tabindex="-1" novalidate>
+      <div class="modal-head">
+        <h2 id="cal-meet-title" class="h-md">Новая встреча</h2>
+        <button type="button" class="icon-btn" data-cal-close aria-label="Закрыть"><i data-lucide="x" class="icon"></i></button>
+      </div>
+      <div class="modal-body stack">
+        <div id="cal-meet-fields" class="stack">
+          <div class="field">
+            <label for="cal-meet-name">Что делаем</label>
+            <input id="cal-meet-name" type="text" maxlength="80" autocomplete="off" />
+          </div>
+          <div class="cal-dt">
+            <div class="field"><label for="cal-meet-date">День</label><input id="cal-meet-date" type="date" /></div>
+            <div class="field"><label for="cal-meet-time">Время</label><input id="cal-meet-time" type="time" /></div>
+          </div>
+          <div class="field">
+            <label for="cal-meet-note">Место или заметка</label>
+            <textarea id="cal-meet-note" maxlength="200" rows="2"></textarea>
+          </div>
+        </div>
+        <p id="cal-meet-ask" class="hidden"></p>
+        <div class="cal-err" role="alert"></div>
+        <div id="cal-meet-foot" class="modal-foot">
+          <button id="btn-cal-meet-del" type="button" class="link hidden">Удалить</button>
+          <button type="submit" class="btn-2">Сохранить</button>
+        </div>
+        <div id="cal-meet-foot-del" class="modal-foot hidden">
+          <button id="btn-cal-meet-keep" type="button" class="btn-2">Оставить</button>
+          <button id="btn-cal-meet-kill" type="button" class="btn-3">Удалить</button>
+        </div>
+      </div>
+    </form>
+  </div>

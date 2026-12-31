@@ -5,6 +5,7 @@
       if (activeView === 'feed') return '#feed';
       if (activeView === 'year') return '#year';
       if (activeView === 'games') return gamesCatFilter !== 'all' ? `#games/${gamesCatFilter}` : '#games';
+      if (activeView === 'calendar') return calPerson ? `#calendar/${encodeURIComponent(calPerson)}` : '#calendar';
       if (activeView === 'profile') {
         return (profileUserId && currentUser && profileUserId !== currentUser.steam_id)
           ? `#profile/${encodeURIComponent(profileUserId)}`
@@ -61,6 +62,10 @@
         activeView = 'games';
         const cat = hash.startsWith('#games/') ? hash.slice('#games/'.length) : 'all';
         gamesCatFilter = ['weak', 'ok', 'great', 'master'].includes(cat) ? cat : 'all';
+      } else if (hash === '#calendar' || hash.startsWith('#calendar/')) {
+        activeView = 'calendar';
+        const who = hash.slice('#calendar/'.length);
+        calPerson = /^\d+$/.test(who) ? who : null;
       } else if (hash === '#profile') {
         activeView = 'profile';
         profileUserId = currentUser.steam_id;
@@ -76,7 +81,9 @@
       if (!currentUser) return;
       // 1. If a modal or notifications panel is open, close it first
       const metaOpen = !document.getElementById('meta-modal').classList.contains('hidden');
-      if (isScrollLocked || metaOpen || notifOpen || openGameKey) {
+      const calOpen = openCalWindow();
+      if (isScrollLocked || metaOpen || notifOpen || openGameKey || calOpen) {
+        if (calOpen) closeCalWindow();
         if (isScrollLocked) closeModal();
         if (metaOpen) closeMetaModal();
         else if (openGameKey && !isScrollLocked) closeGameWindow();
@@ -108,15 +115,18 @@
       const isGames = activeView === 'games';
       const isProfile = activeView === 'profile';
       const isYear = activeView === 'year';
+      const isCalendar = activeView === 'calendar';
 
       document.getElementById('view-home').classList.toggle('hidden', !isHome);
       document.getElementById('view-feed').classList.toggle('hidden', !isFeed);
       document.getElementById('view-games').classList.toggle('hidden', !isGames);
       document.getElementById('view-profile').classList.toggle('hidden', !isProfile);
       document.getElementById('view-year').classList.toggle('hidden', !isYear);
+      document.getElementById('view-calendar').classList.toggle('hidden', !isCalendar);
+      if (!isCalendar) leaveCalendar();
 
       const ownProfile = isProfile && profileUserId === currentUser.steam_id;
-      [['home', isHome], ['feed', isFeed], ['games', isGames], ['profile', ownProfile]].forEach(([name, on]) => {
+      [['home', isHome], ['feed', isFeed], ['games', isGames], ['calendar', isCalendar], ['profile', ownProfile]].forEach(([name, on]) => {
         markOn(document.getElementById('nav-' + name), on, 'aria-current');
         markOn(document.getElementById('mnav-' + name), on, 'aria-current');
       });
@@ -126,6 +136,8 @@
         renderYearBanner();
       } else if (isYear) {
         renderYearView();
+      } else if (isCalendar) {
+        renderCalendar();
       } else if (isGames) {
         renderGamesCatalog(animateCards);
       } else if (isFeed) {

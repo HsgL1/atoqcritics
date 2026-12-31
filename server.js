@@ -8,8 +8,12 @@ const { loadVisitor } = require('./server/access');
 const { backfillAchievements, refreshAllIncompleteAchievements } = require('./server/achievements');
 const { backfillGameTags } = require('./server/game-tags');
 const { backfillExternalRatings } = require('./server/critic-ratings');
+const { refreshCalendarGames } = require('./server/calendar');
 
 const HOUR_MS = 60 * 60 * 1000;
+
+// Ошибка в одном запросе не должна останавливать весь сайт.
+process.on('unhandledRejection', err => console.error('Необработанная ошибка:', err));
 
 const app = express();
 app.set('trust proxy', 1);
@@ -32,12 +36,14 @@ app.use(require('./server/routes/reviews'));
 app.use(require('./server/routes/notifications'));
 app.use(require('./server/routes/games'));
 app.use(require('./server/routes/lists'));
+app.use(require('./server/routes/calendar'));
 
 // Background work: fills in what is missing at the start, then repeats on a timer.
 function startBackfills() {
   backfillAchievements().catch(() => {});
   backfillGameTags().catch(() => {});
   backfillExternalRatings().catch(() => {});
+  refreshCalendarGames();
 }
 setInterval(() => {
   backfillExternalRatings().catch(() => {});
@@ -45,6 +51,7 @@ setInterval(() => {
 setInterval(() => {
   refreshAllIncompleteAchievements().catch(() => {});
 }, 3 * HOUR_MS);
+setInterval(refreshCalendarGames, 3 * HOUR_MS);
 
 initDb()
   .then(dbReady => {
