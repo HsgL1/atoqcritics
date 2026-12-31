@@ -786,7 +786,7 @@
        название держит справа место под ценник, а ценник заезжает на это место */
     .rv-head { display: block; text-wrap: balance; }
     .rv-head h2, .best .pick { display: inline; padding-right: 76px; }
-    .rv-head > .tag, .best li > .tag { top: -4px; margin: -8px 0 -8px -60px; vertical-align: baseline; }
+    .rv-head > .tag, .best li > .tag { top: -4px; margin: calc(-1 * var(--space-sm)) 0 calc(-1 * var(--space-sm)) -60px; vertical-align: baseline; }
     .rv-head .critics { margin-top: var(--space-sm); }
     .best li { display: block; padding-block: var(--space-xs); text-wrap: balance; }
     .pick { overflow-wrap: anywhere; }
