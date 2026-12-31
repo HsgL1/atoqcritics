@@ -94,7 +94,8 @@
     function headerImg(appId, title, img, cls = '', big = false) {
       const usual = coverSrc(appId, title, img);
       const useBig = big && appId > 0;
-      return `<img class="cover ${cls}" data-kind="header" src="${esc(useBig ? `/api/steam/art/${appId}` : usual)}"${useBig ? ` data-usual="${esc(usual)}"` : ''} data-appid="${appId}" data-title="${esc(title)}" loading="lazy" decoding="async" onerror="handleCoverError(this)" alt="" width="460" height="215" />`;
+      const src = useBig ? `/api/steam/art/${appId}` : usual;
+      return `<img class="cover ${cls}" data-kind="header" src="${esc(src)}"${useBig ? ` data-usual="${esc(usual)}"` : ''} data-appid="${appId}" data-title="${esc(title)}" loading="lazy" decoding="async" onerror="handleCoverError(this)" alt="" width="460" height="215" />`;
     }
 
     // Высокая обложка 2:3
