@@ -67,7 +67,7 @@
 
     function renderShowMore(name, left, extraClass = '') {
       if (left <= 0) return '';
-      return `<div class="pt-2 flex justify-center ${extraClass}"><button type="button" data-load-more-list="${name}" class="liquid-pill px-6 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-slate-200 hover:text-[#d9ff00] cursor-pointer">Показать ещё (осталось ${left})</button></div>`;
+      return `<div class="more ${extraClass}"><button type="button" data-load-more-list="${name}" class="btn-2">Показать ещё, осталось ${left}</button></div>`;
     }
 
     document.addEventListener('click', e => {
@@ -83,23 +83,13 @@
       const allGames = buildAggregatedGames();
       const catDefs = [
         { key: 'all', label: 'Все', count: allGames.length },
-        { key: 'master', label: 'Шедевр', count: allGames.filter(g => g.cat === 'master').length, dot: '#d9ff00' },
-        { key: 'great', label: 'Отлично', count: allGames.filter(g => g.cat === 'great').length, dot: '#38e8b0' },
-        { key: 'ok', label: 'Неплохо', count: allGames.filter(g => g.cat === 'ok').length, dot: '#fbbf24' },
-        { key: 'weak', label: 'Слабо', count: allGames.filter(g => g.cat === 'weak').length, dot: '#fb7185' }
+        { key: 'master', label: 'Шедевр', count: allGames.filter(g => g.cat === 'master').length },
+        { key: 'great', label: 'Отлично', count: allGames.filter(g => g.cat === 'great').length },
+        { key: 'ok', label: 'Неплохо', count: allGames.filter(g => g.cat === 'ok').length },
+        { key: 'weak', label: 'Слабо', count: allGames.filter(g => g.cat === 'weak').length }
       ];
 
-      document.getElementById('games-cat-pills').innerHTML = catDefs.map(c => `
-        <button
-          type="button"
-          data-games-cat="${c.key}"
-          class="liquid-pill ${gamesCatFilter === c.key ? 'liquid-pill-active' : ''} px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-        >
-          ${c.dot ? `<span class="w-2 h-2 rounded-full" style="background:${c.dot};"></span>` : ''}
-          <span>${c.label}</span>
-          <span class="text-[11px] text-slate-400 tabular-nums">${c.count}</span>
-        </button>
-      `).join('');
+      document.getElementById('games-cat-pills').innerHTML = catDefs.map(c => `<button type="button" data-games-cat="${c.key}" class="flt ${gamesCatFilter === c.key ? 'is-on' : ''}" aria-pressed="${gamesCatFilter === c.key}">${c.label}<span class="flt-n num"> ${c.count}</span></button>`).join('');
 
       // Active filters badge & removable chips
       const activeCount = gamesSelectedGenres.size + gamesSelectedTags.size + gamesSelectedCommunityTags.size;
@@ -107,42 +97,36 @@
       const filterBtn = document.getElementById('btn-toggle-games-filters');
       filterBadge.textContent = String(activeCount);
       filterBadge.classList.toggle('hidden', activeCount === 0);
-      filterBtn.classList.toggle('liquid-pill-active', gamesFiltersOpen || activeCount > 0);
+      filterBtn.setAttribute('aria-expanded', String(gamesFiltersOpen));
       document.getElementById('games-filters-drawer').classList.toggle('hidden', !gamesFiltersOpen);
 
       const chipsEl = document.getElementById('games-active-chips');
-      if (activeCount > 0) {
-        chipsEl.classList.remove('hidden');
-        chipsEl.classList.add('flex');
-        const genreChips = Array.from(gamesSelectedGenres).map(gn => `
-          <button type="button" data-games-genre="${esc(gn)}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#66c0f4]/18 border border-[#66c0f4]/45 text-[#9bd6f9] hover:bg-[#66c0f4]/28 flex items-center gap-1 cursor-pointer">
-            <span>${esc(gn)}</span><span class="text-[10px]">✕</span>
-          </button>
-        `);
-        const tagChips = Array.from(gamesSelectedTags).map(tg => `
-          <button type="button" data-games-tag="${esc(tg)}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#d9ff00]/16 border border-[#d9ff00]/45 text-[#eaff66] hover:bg-[#d9ff00]/26 flex items-center gap-1 cursor-pointer">
-            <span>#${esc(tg)}</span><span class="text-[10px]">✕</span>
-          </button>
-        `);
-        chipsEl.innerHTML = [
-          ...genreChips,
-          ...tagChips,
-          '<button type="button" id="btn-reset-games-filters" class="px-2.5 py-1 rounded-full text-[11px] text-slate-400 hover:text-rose-300 cursor-pointer">Сбросить</button>'
-        ].join('');
-        const resetBtn = document.getElementById('btn-reset-games-filters');
-        if (resetBtn) {
-          resetBtn.onclick = () => {
-            gamesSelectedGenres.clear();
-            gamesSelectedTags.clear();
-      gamesSelectedCommunityTags.clear();
-            renderGamesCatalog(false);
-          };
-        }
-      } else {
-        chipsEl.classList.add('hidden');
-        chipsEl.classList.remove('flex');
-        chipsEl.innerHTML = '';
+      const nameQuery = (document.getElementById('games-search')?.value || '').trim();
+      const chip = (attrs, text) => `<button type="button" ${attrs} class="chip" title="Убрать фильтр">${text}<i data-lucide="x" class="icon"></i></button>`;
+      chipsEl.classList.toggle('hidden', activeCount === 0 && !nameQuery);
+      chipsEl.innerHTML = (activeCount || nameQuery) ? [
+        ...(nameQuery ? [chip('id="btn-reset-games-search"', `«${esc(nameQuery)}»`)] : []),
+        ...Array.from(gamesSelectedGenres).map(gn => chip(`data-games-genre="${esc(gn)}"`, esc(gn))),
+        ...Array.from(gamesSelectedTags).map(tg => chip(`data-games-tag="${esc(tg)}"`, esc(tg))),
+        ...Array.from(gamesSelectedCommunityTags).map(tg => chip(`data-games-ctag="${esc(tg)}"`, `#${esc(tg)}`)),
+        '<button type="button" id="btn-reset-games-filters" class="link">Сбросить</button>'
+      ].join('') : '';
+      const clearName = () => {
+        document.getElementById('games-search').value = '';
+        document.getElementById('clear-games-search').classList.add('hidden');
+      };
+      const resetBtn = document.getElementById('btn-reset-games-filters');
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          gamesSelectedGenres.clear();
+          gamesSelectedTags.clear();
+          gamesSelectedCommunityTags.clear();
+          clearName();
+          renderGamesCatalog(false);
+        };
       }
+      const resetName = document.getElementById('btn-reset-games-search');
+      if (resetName) resetName.onclick = () => { clearName(); renderGamesCatalog(false); };
 
       // Collect Steam Genres sorted by frequency
       const genreCounts = new Map();
@@ -153,9 +137,9 @@
       genresStrip.innerHTML = sortedGenres.length
         ? sortedGenres.map(([gn, cnt]) => {
             const active = gamesSelectedGenres.has(gn);
-            return `<button type="button" data-games-genre="${esc(gn)}" class="liquid-pill ${active ? 'border-[#66c0f4]/70 bg-[#66c0f4]/22 text-white' : 'text-slate-300'} px-3 py-1 rounded-full text-xs font-medium cursor-pointer">${esc(gn)} <span class="text-[10px] text-slate-400 ml-0.5">${cnt}</span></button>`;
+            return filterButton('data-games-genre', gn, cnt, active);
           }).join('')
-        : '<span class="text-xs text-slate-400">Жанры Steam загружаются...</span>';
+        : '<span class="soft">Жанры Steam загружаются…</span>';
 
       // Collect Steam User Tags ("Метки") sorted by frequency + filter by mini tag search
       const tagCounts = new Map();
@@ -172,14 +156,14 @@
       tagsStrip.innerHTML = visibleTags.length
         ? visibleTags.map(([tg, cnt]) => {
             const active = gamesSelectedTags.has(tg);
-            return `<button type="button" data-games-tag="${esc(tg)}" class="liquid-pill ${active ? 'border-[#d9ff00]/70 bg-[#d9ff00]/18 text-[#eaff66]' : 'text-slate-300'} px-3 py-1 rounded-full text-xs font-medium cursor-pointer">${esc(tg)} <span class="text-[10px] text-slate-400 ml-0.5">${cnt}</span></button>`;
+            return filterButton('data-games-tag', tg, cnt, active);
           }).join('')
-        : `<span class="text-xs text-slate-400">${tagQ ? 'Метки не найдены' : 'Метки Steam загружаются в фоне (обновите страницу через ~20 сек)...'}</span>`;
+        : `<span class="soft">${tagQ ? 'Такой метки нет' : 'Метки Steam загружаются, обнови страницу через полминуты'}</span>`;
 
       const toggleAllTagsBtn = document.getElementById('btn-toggle-all-tags');
       if (!tagQ && sortedTags.length > maxInitialTags) {
         toggleAllTagsBtn.classList.remove('hidden');
-        toggleAllTagsBtn.textContent = gamesShowAllTags ? 'Свернуть метки ↑' : `Показать все метки (${sortedTags.length}) ↓`;
+        toggleAllTagsBtn.textContent = gamesShowAllTags ? 'Свернуть метки' : `Показать все метки, ${sortedTags.length}`;
       } else {
         toggleAllTagsBtn.classList.add('hidden');
       }
@@ -192,7 +176,7 @@
           cTagSec.classList.remove('hidden');
           cTagStrip.innerHTML = sortedCTags.map(([tg, cnt]) => {
             const active = gamesSelectedCommunityTags.has(tg);
-            return `<button type="button" data-games-ctag="${esc(tg)}" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${active ? 'bg-[#d9ff00]/22 border-[#d9ff00]/70 text-[#eaff66]' : 'bg-white/[0.04] hover:bg-white/[0.11] border-white/12 text-slate-300 hover:text-white'}">#${esc(tg)} <span class="opacity-65 tabular-nums">${cnt}</span></button>`;
+            return filterButton('data-games-ctag', tg, cnt, active, '#');
           }).join('');
         } else {
           cTagSec.classList.add('hidden');
@@ -205,7 +189,7 @@
       const titleEl = document.getElementById('games-view-title');
       if (titleEl) titleEl.textContent = gamesSubTab === 'worst' ? 'Топ худших игр' : 'Топ лучших игр';
       document.querySelectorAll('#games-subtabs [data-games-tab]').forEach(btn => {
-        btn.classList.toggle('liquid-pill-active', btn.dataset.gamesTab === gamesSubTab);
+        markOn(btn, btn.dataset.gamesTab === gamesSubTab);
       });
 
       const sort = document.getElementById('games-sort')?.value || 'rating';
@@ -234,98 +218,104 @@
 
       const listKey = JSON.stringify([gamesSubTab, sort, q, gamesCatFilter, [...gamesSelectedGenres], [...gamesSelectedTags], [...gamesSelectedCommunityTags]]);
       const visibleGames = list.slice(0, visibleListCount('games', listKey));
-      document.getElementById('games-count-badge').textContent = `Показано: ${visibleGames.length} из ${list.length}`;
+      document.getElementById('games-count-badge').textContent = `Показано ${visibleGames.length} из ${list.length}`;
 
       const grid = document.getElementById('games-grid');
       if (!list.length) {
-        grid.innerHTML = '<div class="md:col-span-2 liquid-glass rounded-[26px] p-10 text-center text-sm text-slate-400">Игры по выбранным фильтрам не найдены.</div>';
+        grid.innerHTML = `<p class="empty">${allGames.length ? 'По таким фильтрам игр нет. Сними один из них.' : 'Здесь будет стена обложек. Нажми «Новый обзор» и оцени первую игру.'}</p>`;
+        paintIcons();
         return;
       }
 
-      grid.innerHTML = visibleGames.map((g, idx) => {
-        const m = scoreMeta(g.avg);
-        const cover = g.img || (g.appId > 0 ? `/api/steam/cover/${g.appId}` : makeFallbackCover(g.title));
-        const alreadyMine = hasUserReviewedGame(g.appId, g.title);
-        const firstRevId = g.reviews[0].id;
-        const delay = Math.min(idx * 25, 220);
-        const allNoNarrative = g.reviews.every(r => r.noNarrative);
-        const displayMax = allNoNarrative ? 25 : 20;
-
-        // Clean average score for each criterion (NO percentages — crisp X/20 or X/25!)
-        const critSummary = CRITERIA.map(c => {
-          const valid = g.reviews.filter(r => !(r.noNarrative && c.key === 'narrative'));
-          if (!valid.length) return '';
-          const avgRatio = valid.reduce((acc, r) => acc + (Number(r.scores[c.key] || 0) / (r.noNarrative ? 25 : 20)), 0) / valid.length;
-          const avgScore = Math.round(avgRatio * displayMax);
-          const fillPct = Math.min(100, Math.max(0, Math.round(avgRatio * 100)));
-          const fill = criterionFill(avgScore, displayMax);
-          return `
-            <div class="relative overflow-hidden rounded-full bg-white/[0.05] border border-white/[0.10] px-2.5 py-1">
-              <div class="absolute inset-y-0 left-0" style="width:${fillPct}%; background:${fill.bg};"></div>
-              <div class="relative z-10 flex items-center justify-between gap-1 text-[11px] font-semibold text-white tabular-nums">
-                <span class="truncate">${c.label}</span>
-                <span class="shrink-0">${avgScore}/${displayMax}</span>
-              </div>
-            </div>
-          `;
-        }).filter(Boolean).join('');
-
-        // Compact, uncluttered pills on card: Genres (blue) + Labels (emerald glass) + Community Tags (lime #tag)
-        const cardPills = [
-          ...g.genres.slice(0, 2).map(gn => `<button type="button" data-games-genre="${esc(gn)}" class="px-2.5 py-0.5 rounded-full text-[11px] bg-[#66c0f4]/12 hover:bg-[#66c0f4]/24 border border-[#66c0f4]/30 text-[#9bd6f9] transition cursor-pointer">${esc(gn)}</button>`),
-          ...g.labels.slice(0, 3).map(lb => `<button type="button" data-games-tag="${esc(lb)}" class="px-2.5 py-0.5 rounded-full text-[11px] bg-[#38e8b0]/[0.08] hover:bg-[#38e8b0]/[0.18] border border-[#38e8b0]/25 text-[#9ef5d8] transition cursor-pointer">${esc(lb)}</button>`),
-          ...g.tags.slice(0, 3).map(tg => `<button type="button" data-games-ctag="${esc(tg)}" class="px-2.5 py-0.5 rounded-full text-[11px] bg-[#d9ff00]/12 hover:bg-[#d9ff00]/22 border border-[#d9ff00]/35 text-[#eaff66] font-medium transition cursor-pointer">#${esc(tg)}</button>`)
-        ].join('');
-
-        return `
-          <article class="liquid-card ${animateCards ? 'anim-card' : ''} rounded-[24px] p-4 flex flex-col justify-between gap-3.5" ${animateCards ? `style="animation-delay:${delay}ms;"` : ''}>
-            <div class="space-y-3">
-              <div class="flex items-start gap-3">
-                <div class="w-28 sm:w-36 aspect-[460/215] rounded-2xl overflow-hidden border border-white/15 bg-[#121a27] shrink-0">
-                  <img src="${esc(cover)}" data-appid="${g.appId}" onerror="handleCoverError(this)" alt="${esc(g.title)}" class="w-full h-full object-cover" />
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      ${g.appId > 0
-                        ? `<a href="https://store.steampowered.com/app/${g.appId}/" target="_blank" rel="noopener" class="text-base sm:text-lg font-bold text-white hover:text-[#66c0f4] transition line-clamp-2 leading-tight">${esc(g.title)}</a>`
-                        : `<div class="text-base sm:text-lg font-bold text-white line-clamp-2 leading-tight">${esc(g.title)}</div>`
-                      }
-                      <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                        <div class="flex -space-x-1.5">
-                          ${g.reviews.slice(0, 5).map(r => `<img src="${esc(r.authorAvatar || '/logo.jpg')}" title="${esc(r.authorName)}: ${r.total}" class="w-6 h-6 rounded-full object-cover border border-[#0e1420]" />`).join('')}
-                        </div>
-                        <span class="text-xs text-slate-400 font-medium">${g.count} ${g.count === 1 ? 'оценка' : (g.count < 5 ? 'оценки' : 'оценок')}</span>
-                      </div>
-                      ${renderExternalRatingPills(g.externalRatings, g.avg, true, animateCards) ? `<div class="flex items-center gap-1.5 mt-1.5 flex-wrap">${renderExternalRatingPills(g.externalRatings, g.avg, true, animateCards)}</div>` : ''}
-                    </div>
-                    <div class="rounded-2xl min-w-[58px] px-2.5 py-2 text-center shrink-0" style="background:${m.bg}; box-shadow:${m.shadow};">
-                      <div class="text-2xl font-black leading-none text-[#090c12] tabular-nums">${g.avg}</div>
-                      <div class="text-[9px] font-extrabold uppercase text-[#090c12]/80 mt-0.5">${m.l}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              ${cardPills ? `<div class="flex flex-wrap gap-1.5">${cardPills}</div>` : ''}
-
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                ${critSummary}
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.08]">
-              <div class="flex items-center gap-1.5">
-                <button type="button" data-home-jump-game="${esc(g.title)}" class="liquid-pill px-3 py-1.5 rounded-full text-xs font-semibold text-slate-200 hover:text-white cursor-pointer">
-                  Обзоры (${g.count})
-                </button>
-                <button type="button" data-edit-game-meta="${esc(g.key)}" title="Добавить или изменить жанры и метки" class="liquid-pill px-3 py-1.5 rounded-full text-xs font-semibold text-[#7ccaf8] hover:border-[#66c0f4]/60 cursor-pointer">
-                  + Теги
-                </button>
-              </div>
-              ${!alreadyMine ? `<button type="button" data-rate-same-game="${esc(firstRevId)}" class="liquid-pill px-3.5 py-1.5 rounded-full text-xs font-semibold text-[#d9ff00] hover:border-[#d9ff00]/60 hover:bg-[#d9ff00]/10 cursor-pointer">+ Оценить</button>` : '<span class="text-[11px] font-semibold text-[#d9ff00]/80 px-1">✓ Оценено</span>'}
-            </div>
-          </article>
-        `;
-      }).join('') + renderShowMore('games', list.length - visibleGames.length, 'md:col-span-2');
+      // Стена обложек. Всё остальное об игре лежит в её окне.
+      grid.innerHTML = visibleGames.map((g, idx) => `
+        <article class="c-game${idx === 0 ? ' film-host' : ''}">
+          <div class="c-game-c">${posterImg(g.appId, g.title, g.img)}${idx === 0 ? '<span class="film" aria-hidden="true"></span>' : ''}${scoreTag(g.avg)}</div>
+          <h2 class="title"><button type="button" data-open-game="${esc(g.key)}" aria-haspopup="dialog">${esc(g.title)}</button></h2>
+          <p class="label-sm num">${g.count} ${pluralRu(g.count, 'оценка', 'оценки', 'оценок')}</p>
+        </article>`).join('') + renderShowMore('games', list.length - visibleGames.length);
+      paintIcons();
+      if (openGameKey) renderGameWindow();
     }
+
+    const filterButton = (attr, name, cnt, active, prefix = '') => `<button type="button" ${attr}="${esc(name)}" class="flt ${active ? 'is-on' : ''}" aria-pressed="${active}">${prefix}${esc(name)}<span class="flt-n num"> ${cnt}</span></button>`;
+
+    // Панель фильтров закрывается нажатием мимо неё и по Escape
+    function closeGamesFilters() {
+      gamesFiltersOpen = false;
+      document.getElementById('games-filters-drawer').classList.add('hidden');
+      document.getElementById('btn-toggle-games-filters').setAttribute('aria-expanded', 'false');
+    }
+    document.addEventListener('pointerdown', e => {
+      if (gamesFiltersOpen && !e.target.closest('.pop-wrap') && !e.target.closest('#games-active-chips')) closeGamesFilters();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && gamesFiltersOpen && activeView === 'games') {
+        closeGamesFilters();
+        document.getElementById('btn-toggle-games-filters').focus();
+      }
+    });
+
+    // ===== ОКНО ИГРЫ: кто сколько поставил, критерии, критики, жанры и действия =====
+    let openGameKey = null;
+
+    function renderGameWindow() {
+      const g = buildAggregatedGames().find(x => x.key === openGameKey);
+      if (!g) { closeGameWindow(); return; }
+      const allNoNarrative = g.reviews.every(r => r.noNarrative);
+      const displayMax = allNoNarrative ? 25 : 20;
+      const rows = CRITERIA.map(c => {
+        const valid = g.reviews.filter(r => !(r.noNarrative && c.key === 'narrative'));
+        if (!valid.length) return null;
+        const ratio = valid.reduce((acc, r) => acc + (Number(r.scores[c.key] || 0) / (r.noNarrative ? 25 : 20)), 0) / valid.length;
+        return { label: c.label, val: Math.round(ratio * displayMax), max: displayMax };
+      }).filter(Boolean);
+      const critics = renderExternalRatingPills(g.externalRatings, g.avg, true, false);
+      const chips = [
+        ...g.genres.map(x => `<button type="button" data-games-genre="${esc(x)}" data-from-game="1" class="flt">${esc(x)}</button>`),
+        ...g.labels.map(x => `<button type="button" data-games-tag="${esc(x)}" data-from-game="1" class="flt">${esc(x)}</button>`),
+        ...g.tags.map(x => `<button type="button" data-games-ctag="${esc(x)}" data-from-game="1" class="flt">#${esc(x)}</button>`)
+      ].join('');
+      const byScore = [...g.reviews].sort((a, b) => b.total - a.total);
+      const mine = hasUserReviewedGame(g.appId, g.title);
+
+      document.getElementById('game-modal-title').textContent = g.title;
+      document.getElementById('game-modal-body').innerHTML = `
+        <div class="gw">
+          ${posterImg(g.appId, g.title, g.img, 'gw-art')}
+          <div class="gw-main">
+            <div class="gw-score">${scoreTag(g.avg, 'tag-lg')}<div><p class="h-md">${scoreMeta(g.avg).l}</p><p class="label soft num">${g.count} ${pluralRu(g.count, 'оценка', 'оценки', 'оценок')}</p></div></div>
+            ${critics ? `<p class="critics">${critics}</p>` : ''}
+            ${renderCriteria(rows)}
+          </div>
+        </div>
+        <ul class="gw-who">${byScore.map(r => `<li class="go">${avatarImg(r.authorAvatar)}<b>${esc(r.authorName)}</b>${scoreTag(r.total)}<button type="button" class="hit" data-open-profile="${esc(r.userId)}" data-from-game="1" aria-label="Профиль: ${esc(r.authorName)}"></button></li>`).join('')}</ul>
+        ${chips ? `<div><h3 class="label">Жанры, метки и теги</h3><div class="flts flts-wrap">${chips}</div></div>` : ''}
+        <div class="modal-foot">
+          ${g.appId > 0 ? `<a class="link" href="https://store.steampowered.com/app/${g.appId}/" target="_blank" rel="noopener">Открыть в Steam</a>` : ''}
+          <button type="button" data-edit-game-meta="${esc(g.key)}" title="Добавить или изменить жанры и метки" class="btn-2">Теги</button>
+          <button type="button" data-home-jump-game="${esc(g.title)}" data-from-game="1" class="btn-2">Обзоры, ${g.count}</button>
+          ${mine ? '' : `<button type="button" data-rate-same-game="${esc(g.reviews[0].id)}" data-from-game="1" class="btn-1">Оценить</button>`}
+        </div>`;
+      paintIcons();
+    }
+
+    function openGameWindow(key) {
+      openGameKey = key;
+      closeGamesFilters();
+      renderGameWindow();
+      document.getElementById('game-modal').classList.remove('hidden');
+      document.getElementById('game-modal-body').scrollTop = 0;
+    }
+
+    function closeGameWindow() {
+      openGameKey = null;
+      document.getElementById('game-modal').classList.add('hidden');
+    }
+
+    document.addEventListener('click', e => {
+      const card = e.target.closest('[data-open-game]');
+      if (card) { openGameWindow(card.dataset.openGame); return; }
+      // Из окна ушли к обзорам, профилю, фильтру или оценке: само окно больше не нужно
+      if (openGameKey && (e.target.id === 'game-modal' || e.target.closest('#btn-close-game-modal') || e.target.closest('[data-from-game]'))) closeGameWindow();
+    });

@@ -1,0 +1,25 @@
+    /* Цвета, размеры и время движения. Всё взято из DESIGN.md, другие значения сюда не добавлять. */
+    :root {
+      color-scheme: dark;
+      --primary: #DDF505; --primary-hover: #E8FB4A; --on-primary: #0E1009;
+      --neutral: #F0F1EC; --background: #151515; --surface: #1D1D1D; --surface-raised: #262626;
+      --outline: #3A3A38; --outline-strong: #787875;
+      --on-surface: #F0F1EC; --on-surface-soft: #D2D2CC; --on-surface-muted: #A7A7A2;
+      --paper: #BABAB6; --on-paper: #11100F;
+      --glass-fill: rgba(29, 29, 29, 0.78); --glass-solid: #1D1D1D; --glass-edge: rgba(240, 241, 236, 0.16);
+      --glass-highlight: rgba(240, 241, 236, 0.24); --glass-scrim: rgba(10, 10, 9, 0.72); --glass-shadow: rgba(0, 0, 0, 0.5);
+      --film: linear-gradient(105deg, #7BD63C 0%, #7FD9A6 24%, #F3DCE4 46%, #F08CB4 66%, #A58BF0 84%, #7FD9A6 100%);
+      --score-master: #DDF505; --score-great: #7FD9A6; --score-ok: #F0B94A; --score-weak: #F2707F;
+      --error: #F2707F; --steam: #1B2838;
+      --font-display: Montserrat, "Arial Black", sans-serif;
+      --font-body: Onest, system-ui, sans-serif;
+      --display: 56px; --display-lh: 1; --headline-lg: 36px; --headline-md: 24px; --title: 18px; --body-lg: 17px; --body-md: 15px;
+      --label-md: 14px; --label-sm: 12px; --score-lg: 48px; --score-md: 22px;
+      --r-sm: 4px; --r-md: 10px; --r-lg: 20px; --r-full: 9999px;
+      --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-section: 72px;
+      --space-gutter: 24px; --space-margin: 32px; --space-ctl: 12px; --btn-y: 12px; --btn-x: 18px; --container: 1152px; --touch: 44px; --nav-h: 60px;
+      --ease-state: ease-out; --ease-film: cubic-bezier(0.22, 1, 0.36, 1); --ease-slap: cubic-bezier(0.34, 1.4, 0.64, 1);
+      --ease-enter: cubic-bezier(0.2, 0, 0, 1); --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+      --d-state: 120ms; --d-film: 600ms; --d-slap: 320ms; --d-view: 240ms; --d-in: 280ms; --d-out: 160ms;
+    }
+    @media (max-width: 639px) { :root { --display: 36px; --display-lh: 1.05; --headline-lg: 28px; --space-section: 48px; --space-gutter: 12px; --space-margin: 16px; } }

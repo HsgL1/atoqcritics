@@ -9,11 +9,11 @@
       openEmojiPickerId = null;
       editingReviewId = null;
       modalMode = 'review';
-      document.getElementById('btn-start-custom-review').textContent = 'Перейти к оценке →';
+      document.getElementById('btn-start-custom-review').textContent = 'Перейти к оценке';
       modalScores = { gameplay: 16, visuals: 16, narrative: 16, audio: 16, emotions: 16 };
       modalNoNarrative = false;
       document.getElementById('modal-title').textContent = 'Новый обзор';
-      document.getElementById('modal-subtitle').textContent = 'Поиск по всему каталогу Steam или вашей библиотеке';
+      document.getElementById('modal-subtitle').textContent = 'Поиск по всему каталогу Steam или твоей библиотеке';
       document.getElementById('btn-publish-review').textContent = 'Опубликовать';
       document.getElementById('input-review-text').value = '';
       document.getElementById('input-hours').value = '';
@@ -59,15 +59,7 @@
         return;
       }
       wrap.classList.remove('hidden');
-      box.innerHTML = existingCustomGamesList.map((g, idx) => `
-        <button type="button" data-pick-custom-idx="${idx}" class="liquid-pill rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] p-2 flex items-center gap-2.5 text-left cursor-pointer group">
-          <img src="${esc(g.img)}" alt="${esc(g.title)}" class="w-16 h-9 rounded-lg object-cover shrink-0 bg-[#121a27]" />
-          <div class="min-w-0">
-            <div class="text-xs font-bold truncate group-hover:text-[#d9ff00] transition">${esc(g.title)}</div>
-            <div class="text-[10px] text-slate-400">Своя игра</div>
-          </div>
-        </button>
-      `).join('');
+      box.innerHTML = existingCustomGamesList.map((g, idx) => `<button type="button" data-pick-custom-idx="${idx}" class="pick-g">${headerImg(0, g.title, g.img)}<span><b>${esc(g.title)}</b></span></button>`).join('');
     }
 
     function processCoverBlob(blob, toastText = '') {
@@ -96,9 +88,9 @@
 
     function setSearchTab(tab) {
       searchTab = tab;
-      document.getElementById('tab-all-steam').classList.toggle('liquid-pill-active', tab === 'all');
-      document.getElementById('tab-my-library').classList.toggle('liquid-pill-active', tab === 'library');
-      document.getElementById('tab-custom-game').classList.toggle('liquid-pill-active', tab === 'custom');
+      markOn(document.getElementById('tab-all-steam'), tab === 'all');
+      markOn(document.getElementById('tab-my-library'), tab === 'library');
+      markOn(document.getElementById('tab-custom-game'), tab === 'custom');
       document.getElementById('steam-search-panel').classList.toggle('hidden', tab === 'custom');
       document.getElementById('custom-game-panel').classList.toggle('hidden', tab !== 'custom');
       if (tab === 'custom') renderExistingCustomGames();
@@ -132,16 +124,16 @@
             const imgType = item.types.find(t => t.startsWith('image/'));
             if (imgType) {
               const blob = await item.getType(imgType);
-              processCoverBlob(blob, 'Обложка вставлена из буфера!');
+              processCoverBlob(blob, 'Обложка вставлена из буфера');
               return;
             }
           }
-          showToast('В буфере нет картинки — скопируйте изображение и нажмите Ctrl+V');
+          showToast('В буфере нет картинки. Скопируй её и нажми Ctrl+V');
         } catch {
-          showToast('Нажмите Ctrl+V прямо на этой странице, чтобы вставить картинку');
+          showToast('Нажми Ctrl+V прямо на этой странице, картинка вставится');
         }
       } else {
-        showToast('Нажмите Ctrl+V прямо на этой странице, чтобы вставить картинку');
+        showToast('Нажми Ctrl+V прямо на этой странице, картинка вставится');
       }
     };
 
@@ -155,7 +147,7 @@
         if (item.type && item.type.startsWith('image/')) {
           e.preventDefault();
           const blob = item.getAsFile();
-          if (blob) processCoverBlob(blob, 'Обложка вставлена из буфера!');
+          if (blob) processCoverBlob(blob, 'Обложка вставлена из буфера');
           return;
         }
       }
@@ -175,7 +167,7 @@
     document.getElementById('btn-start-custom-review').onclick = () => {
       const title = document.getElementById('custom-game-title').value.trim();
       if (!title) {
-        showToast('Введите название игры');
+        showToast('Впиши название игры');
         document.getElementById('custom-game-title').focus();
         return;
       }
@@ -189,7 +181,7 @@
         return;
       }
       if (hasUserReviewedGame(0, title)) {
-        showToast('Вы уже оценили эту игру — отредактируйте существующий обзор');
+        showToast('Эта игра у тебя уже оценена. Поменяй тот обзор.');
         return;
       }
       const initGenres = (document.getElementById('custom-game-genres')?.value || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -266,7 +258,8 @@
       const maxVal = Number(e.target.dataset.max || (modalNoNarrative ? 25 : 20));
       const rawVal = Number(e.target.value);
       modalScores[key] = rawVal;
-      e.target.style.background = sliderTrackBg(rawVal, e.target.dataset.color || '#d9ff00', maxVal);
+      e.target.style.backgroundImage = sliderTrackBg(rawVal, maxVal);
+      e.target.setAttribute('aria-valuetext', `${Math.round(rawVal)} из ${maxVal}`);
       document.getElementById('cv-' + key).textContent = `${Math.round(rawVal)} / ${maxVal}`;
       updateScore();
     };
@@ -339,7 +332,7 @@
       document.getElementById('input-review-text').value = '';
       closeModal();
       renderApp(false);
-      showToast(isEdit ? 'Обзор обновлён!' : 'Обзор опубликован!');
+      showToast(isEdit ? 'Обзор обновлён' : 'Обзор опубликован');
 
       const url = isEdit ? `/api/reviews/${editId}` : '/api/reviews';
       const method = isEdit ? 'PUT' : 'POST';
@@ -356,7 +349,7 @@
         if (!r.ok) {
           reviews = prevReviewsBackup;
           renderApp(false);
-          showToast(respData.error || 'Не удалось сохранить обзор');
+          showToast(respData.error || 'Обзор не сохранился. Попробуй ещё раз.');
           return;
         }
         if (!isEdit && ((gameSnapshot.initGenres && gameSnapshot.initGenres.length) || (gameSnapshot.initTags && gameSnapshot.initTags.length))) {
@@ -386,6 +379,6 @@
       }).catch(() => {
         reviews = prevReviewsBackup;
         renderApp(false);
-        showToast('Ошибка сети при сохранении обзора');
+        showToast('Нет связи с сайтом, обзор не сохранился. Попробуй ещё раз.');
       });
     };

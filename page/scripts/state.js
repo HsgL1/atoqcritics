@@ -1,9 +1,9 @@
     const CRITERIA = [
-      { key: 'gameplay', label: 'Геймплей', color: '#d9ff00' },
-      { key: 'visuals', label: 'Визуал', color: '#5ce1e6' },
-      { key: 'narrative', label: 'Нарратив', color: '#f472b6' },
-      { key: 'audio', label: 'Аудио', color: '#a78bfa' },
-      { key: 'emotions', label: 'Эмоции', color: '#fb923c' }
+      { key: 'gameplay', label: 'Геймплей' },
+      { key: 'visuals', label: 'Визуал' },
+      { key: 'narrative', label: 'Нарратив' },
+      { key: 'audio', label: 'Аудио' },
+      { key: 'emotions', label: 'Эмоции' }
     ];
     const EMOJI_PALETTE = ['🔥', '❤️', '😂', '🤯', '💯', '👑', '🐐', '🗿', '💀', '🤡', '🤮', '💩', '😢', '⚡', '🎯', '🫡'];
 

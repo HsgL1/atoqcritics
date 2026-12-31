@@ -45,7 +45,7 @@ router.get('/api/admin/overview', requireAuth, requireAdmin, async (req, res) =>
   try {
     const activeCode = await getSiteAccessCode();
     const { rows } = await pool.query(`
-      SELECT u.steam_id, u.name, u.avatar, u.is_banned, u.banned_at, u.created_at,
+      SELECT u.steam_id, u.name, u.avatar, u.is_banned, u.is_trusted, u.banned_at, u.created_at,
         (SELECT COUNT(*)::int FROM reviews r WHERE r.user_steam_id = u.steam_id) AS review_count
       FROM users u
       ORDER BY COALESCE(u.is_banned, FALSE) DESC, u.created_at DESC
@@ -55,6 +55,7 @@ router.get('/api/admin/overview', requireAuth, requireAdmin, async (req, res) =>
       name: r.name,
       avatar: r.avatar,
       isBanned: Boolean(r.is_banned),
+      isTrusted: Boolean(r.is_trusted),
       bannedAt: r.banned_at ? Number(r.banned_at) : null,
       reviewCount: Number(r.review_count) || 0,
       isAdmin: ADMIN_STEAM_IDS.has(String(r.steam_id))
@@ -113,6 +114,19 @@ router.post('/api/admin/users/:steamId/ban', requireAuth, requireAdmin, async (r
     res.json({ ok: true, banned, users: rows });
   } catch (err) {
     res.status(500).json({ error: 'Ошибка изменения статуса блокировки' });
+  }
+});
+
+// Доверенный человек входит на сайт без кода доступа.
+router.post('/api/admin/users/:steamId/trusted', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const targetId = String(req.params.steamId || '').trim();
+    const trusted = Boolean(req.body && req.body.trusted);
+    const { rowCount } = await pool.query('UPDATE users SET is_trusted = $1 WHERE steam_id = $2', [trusted, targetId]);
+    if (!rowCount) return res.status(404).json({ error: 'Пользователь не найден' });
+    res.json({ ok: true, trusted });
+  } catch (err) {
+    res.status(500).json({ error: 'Ошибка изменения доверия' });
   }
 });
 

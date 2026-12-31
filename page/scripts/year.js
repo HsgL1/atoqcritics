@@ -37,39 +37,31 @@
       });
     }
 
-    function yearGameCard(title, r, score, note, accent) {
+    // Игра-герой года: первая крупно с плёнкой, остальные меньше
+    function yearGame(title, r, score, note, main = false) {
       return `
-        <div class="liquid-glass rounded-[26px] overflow-hidden">
-          <div class="relative aspect-[460/215] bg-[#121a27]">
-            <img src="${esc(reviewCover(r))}" data-appid="${r.appId}" loading="lazy" onerror="handleCoverError(this)" alt="${esc(r.gameTitle)}" class="absolute inset-0 w-full h-full object-cover" />
-            <div class="absolute inset-0" style="background:linear-gradient(180deg, rgba(9,12,18,0.05) 30%, rgba(9,12,18,0.92) 100%);"></div>
-            <div class="absolute top-3 right-3 rounded-2xl px-3 py-1.5 text-lg font-black text-[#090c12] tabular-nums" style="background:${scoreMeta(score).bg};">${score}</div>
-            <div class="absolute inset-x-4 bottom-3">
-              <div class="text-xs font-bold" style="color:${accent}">${title}</div>
-              <div class="text-lg font-black leading-tight line-clamp-2">${esc(r.gameTitle)}</div>
-            </div>
-          </div>
-          ${note ? `<div class="px-4 py-3 text-xs text-slate-300">${note}</div>` : ''}
-        </div>`;
+        <figure class="y-game go${main ? ' y-main film-host' : ''}">
+          <div class="y-art">${main ? '<span class="film" aria-hidden="true"></span>' : ''}${headerImg(r.appId, r.gameTitle, r.gameImg)}${scoreTag(score, main ? 'tag-lg' : '')}</div>
+          <figcaption><p class="label muted">${title}</p><h2 class="${main ? 'h-lg' : 'h-md'}">${esc(r.gameTitle)}</h2>${note ? `<p class="soft">${note}</p>` : ''}</figcaption>
+          <button type="button" class="hit" data-home-jump-game="${esc(r.gameTitle)}" aria-label="Открыть в ленте: ${esc(r.gameTitle)}"></button>
+        </figure>`;
     }
 
-    function yearFactCard(title, value, note) {
-      return `<div class="liquid-glass rounded-[24px] p-4"><div class="text-xs text-slate-400">${title}</div><div class="text-lg font-black leading-tight mt-1">${value}</div>${note ? `<div class="text-xs text-slate-300 mt-1.5">${note}</div>` : ''}</div>`;
-    }
+    const yearFact = (title, value, note) => `<div><dt class="label muted">${title}</dt><dd><span class="title">${value}</span>${note ? `<span class="label soft num">${note}</span>` : ''}</dd></div>`;
 
-    function yearNumbers(items) {
-      return `<div class="grid grid-cols-3 gap-2.5">${items.map(([v, l]) => `<div class="liquid-glass rounded-[22px] px-2 py-4 text-center"><div class="text-2xl sm:text-3xl font-black text-[#d9ff00] tabular-nums leading-none">${v}</div><div class="text-[11px] text-slate-400 mt-1.5">${l}</div></div>`).join('')}</div>`;
-    }
+    const yearNumbers = items => `<p class="y-nums">${items.map(([v, l]) => `<span><b class="h-lg num">${v}</b> <span class="soft">${l}</span></span>`).join('')}</p>`;
+
+    const yearEmpty = text => `<p class="empty">${text}</p>`;
 
     const sameScoreNote = (list, score) => {
       const more = list.filter(x => x === score).length - 1;
-      return more > 0 ? `Столько же у вас ещё у ${more} ${pluralRu(more, 'игры', 'игр', 'игр')}.` : '';
+      return more > 0 ? `Столько же у тебя ещё у ${more} ${pluralRu(more, 'игры', 'игр', 'игр')}.` : '';
     };
 
     function renderMyYear(year) {
       const all = yearReviews(year);
       const mine = all.filter(r => r.userId === currentUser.steam_id);
-      if (!mine.length) return `<div class="liquid-glass rounded-[26px] p-8 text-center text-sm text-slate-300">За ${year} год у вас пока нет оценок.</div>`;
+      if (!mine.length) return yearEmpty(`За ${year} год у тебя пока нет оценок. Поставь первую, и итоги появятся.`);
       const totals = mine.map(r => r.total);
       const sorted = [...mine].sort((a, b) => b.total - a.total || b.createdAt - a.createdAt);
       const best = sorted[0], worst = sorted[sorted.length - 1];
@@ -85,24 +77,24 @@
           return { my, others, diff: Math.abs(my.total - others) };
         }).sort((a, b) => b.diff - a.diff)[0];
       const facts = [
-        genre && yearFactCard('Любимый жанр', esc(genre.name), `${genre.count} ${pluralRu(genre.count, 'игра', 'игры', 'игр')}, средний балл ${genre.avg}`),
-        crit.length > 1 && yearFactCard('Самый щедрый критерий', crit[0].label, `В среднем ${crit[0].avg.toFixed(1).replace('.', ',')} из 20`),
-        crit.length > 1 && yearFactCard('Самый строгий критерий', crit[crit.length - 1].label, `В среднем ${crit[crit.length - 1].avg.toFixed(1).replace('.', ',')} из 20`),
-        twin && yearFactCard('Ближе всех по вкусу', esc(twin.u.name), `Совпадение ${twin.t.pct}%`),
-        against && against.diff >= 10 && yearFactCard('Против всех', esc(against.my.gameTitle), `У вас ${against.my.total}, у остальных ${against.others}`)
+        genre && yearFact('Любимый жанр', esc(genre.name), `${genre.count} ${pluralRu(genre.count, 'игра', 'игры', 'игр')}, средний балл ${genre.avg}`),
+        crit.length > 1 && yearFact('Самый щедрый критерий', crit[0].label, `В среднем ${crit[0].avg.toFixed(1).replace('.', ',')} из 20`),
+        crit.length > 1 && yearFact('Самый строгий критерий', crit[crit.length - 1].label, `В среднем ${crit[crit.length - 1].avg.toFixed(1).replace('.', ',')} из 20`),
+        twin && yearFact('Ближе всех по вкусу', esc(twin.u.name), `Совпадение ${twin.t.pct}%`),
+        against && against.diff >= 10 && yearFact('Против всех', esc(against.my.gameTitle), `У тебя ${against.my.total}, у остальных ${against.others}`)
       ].filter(Boolean);
       return `
         ${yearNumbers([[mine.length, pluralRu(mine.length, 'игра оценена', 'игры оценены', 'игр оценено')], [Math.round(average(totals)), 'средний балл'], [hours.toLocaleString('ru-RU'), pluralRu(hours, 'час в этих играх', 'часа в этих играх', 'часов в этих играх')]])}
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          ${yearGameCard('Ваша игра года', best, best.total, sameScoreNote(totals, best.total), '#d9ff00')}
-          ${mine.length > 1 && worst.total < best.total ? yearGameCard('Разочарование года', worst, worst.total, sameScoreNote(totals, worst.total), '#fb7185') : ''}
+        <div class="y-games">
+          ${yearGame('Твоя игра года', best, best.total, sameScoreNote(totals, best.total), true)}
+          ${mine.length > 1 && worst.total < best.total ? yearGame('Разочарование года', worst, worst.total, sameScoreNote(totals, worst.total)) : ''}
         </div>
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5">${facts.join('')}</div>`;
+        ${facts.length ? `<dl class="y-facts">${facts.join('')}</dl>` : ''}`;
     }
 
     function renderCommonYear(year) {
       const all = yearReviews(year);
-      if (!all.length) return `<div class="liquid-glass rounded-[26px] p-8 text-center text-sm text-slate-300">За ${year} год оценок пока нет.</div>`;
+      if (!all.length) return yearEmpty(`За ${year} год оценок пока нет.`);
       const games = gamesOfYear(all);
       const shared = games.filter(g => g.count >= 2);
       const best = [...shared].sort((a, b) => b.avg - a.avg || b.count - a.count)[0];
@@ -119,27 +111,28 @@
       const talked = [...all].sort((a, b) => buzz(b) - buzz(a))[0];
       const rated = g => `Оценили ${g.count} ${pluralRu(g.count, 'человек', 'человека', 'человек')}`;
       const facts = [
-        genre && yearFactCard('Главный жанр', esc(genre.name), `${genre.count} ${pluralRu(genre.count, 'игра', 'игры', 'игр')}`),
-        active && active.n && yearFactCard('Больше всех обзоров', esc(active.u.name), `${active.n} ${pluralRu(active.n, 'обзор', 'обзора', 'обзоров')}`),
-        pair && yearFactCard('Самая близкая пара', `${esc(pair.a.name)} и ${esc(pair.b.name)}`, `Совпадение ${pair.t.pct}%`),
-        buzz(talked) > 0 && yearFactCard('Самый обсуждаемый обзор', esc(talked.gameTitle), `Автор: ${esc(talked.authorName)}, откликов: ${buzz(talked)}`)
+        genre && yearFact('Главный жанр', esc(genre.name), `${genre.count} ${pluralRu(genre.count, 'игра', 'игры', 'игр')}`),
+        active && active.n && yearFact('Больше всех обзоров', esc(active.u.name), `${active.n} ${pluralRu(active.n, 'обзор', 'обзора', 'обзоров')}`),
+        pair && yearFact('Самая близкая пара', `${esc(pair.a.name)} и ${esc(pair.b.name)}`, `Совпадение ${pair.t.pct}%`),
+        buzz(talked) > 0 && yearFact('Самый обсуждаемый обзор', esc(talked.gameTitle), `Автор: ${esc(talked.authorName)}, откликов: ${buzz(talked)}`)
       ].filter(Boolean);
       const authors = new Set(all.map(r => r.userId)).size;
       return `
         ${yearNumbers([[all.length, pluralRu(all.length, 'обзор', 'обзора', 'обзоров')], [games.length, pluralRu(games.length, 'игра', 'игры', 'игр')], [authors, pluralRu(authors, 'автор', 'автора', 'авторов')]])}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          ${best ? yearGameCard('Игра года', best.r, best.avg, rated(best), '#d9ff00') : ''}
-          ${argued && argued.max - argued.min >= 10 ? yearGameCard('Самая спорная', argued.r, argued.avg, `Оценки от ${argued.min} до ${argued.max}`, '#fbbf24') : ''}
-          ${worst && best && worst !== best ? yearGameCard('Разочарование года', worst.r, worst.avg, rated(worst), '#fb7185') : ''}
+        <div class="y-games">
+          ${best ? yearGame('Игра года', best.r, best.avg, rated(best), true) : ''}
+          ${argued && argued.max - argued.min >= 10 ? yearGame('Самая спорная', argued.r, argued.avg, `Оценки от ${argued.min} до ${argued.max}`) : ''}
+          ${worst && best && worst !== best ? yearGame('Разочарование года', worst.r, worst.avg, rated(worst)) : ''}
         </div>
-        <div class="grid grid-cols-2 gap-2.5">${facts.join('')}</div>`;
+        ${facts.length ? `<dl class="y-facts">${facts.join('')}</dl>` : ''}`;
     }
 
     function renderYearView() {
       const year = resultsYear();
       document.getElementById('year-title').textContent = `Итоги ${year}`;
-      document.querySelectorAll('[data-year-tab]').forEach(b => b.classList.toggle('liquid-pill-active', b.dataset.yearTab === yearTab));
+      document.querySelectorAll('[data-year-tab]').forEach(b => markOn(b, b.dataset.yearTab === yearTab));
       document.getElementById('year-body').innerHTML = yearTab === 'all' ? renderCommonYear(year) : renderMyYear(year);
+      paintIcons();
     }
 
     // The banner on the main page lives in December and January.
@@ -148,7 +141,6 @@
       const show = [11, 0].includes(now.getMonth()) && yearReviews(year).length > 0;
       const btn = document.getElementById('home-year-banner');
       btn.classList.toggle('hidden', !show);
-      btn.classList.toggle('flex', show);
       document.getElementById('home-year-banner-title').textContent = `Итоги ${year}`;
     }
 

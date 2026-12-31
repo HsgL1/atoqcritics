@@ -46,8 +46,8 @@
         } else {
           const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
           showToast(isIOS
-            ? 'На iPhone: нажмите «Поделиться» внизу Safari → «На экран «Домой»»'
-            : 'На Android: откройте меню браузера (⋮) → «Установить приложение»');
+            ? 'На iPhone: нажми «Поделиться» внизу Safari, потом «На экран „Домой“»'
+            : 'На Android: открой меню браузера, потом «Установить приложение»');
         }
         return;
       }
@@ -92,7 +92,7 @@
         const item = userGameLists.find(x => x.id === rfl.dataset.rateFromList);
         if (!item) return;
         if (hasUserReviewedGame(item.appId, item.gameTitle)) {
-          showToast('Вы уже оценили эту игру');
+          showToast('Эта игра у тебя уже оценена');
           return;
         }
         openEmojiPickerId = null;
@@ -112,7 +112,6 @@
       const lom = e.target.closest('[data-open-logout-modal]');
       if (lom) {
         document.getElementById('logout-modal').classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
         return;
       }
       const emeta = e.target.closest('[data-edit-game-meta]');
@@ -228,7 +227,7 @@
       }
 
       // Touch single-tap on own-review read-only likes/dislikes/reactions shows who reacted
-      const staticPill = e.target.closest('.liquid-pill-static');
+      const staticPill = e.target.closest('.rx-static');
       if (staticPill && isTouchDevice()) {
         const wrap = staticPill.closest('[data-rx-wrap]');
         const tip = wrap && wrap.querySelector('[data-rx-tooltip]');
@@ -382,7 +381,7 @@
         modalScores = { ...rev.scores };
         modalNoNarrative = Boolean(rev.noNarrative);
         document.getElementById('modal-title').textContent = 'Редактировать обзор';
-        document.getElementById('modal-subtitle').textContent = 'Измените текст рецензии, часы или оценки по критериям';
+        document.getElementById('modal-subtitle').textContent = 'Поменяй текст, часы или оценки';
         document.getElementById('btn-publish-review').textContent = 'Сохранить изменения';
         document.getElementById('input-hours').value = rev.hoursPlayed !== null && rev.hoursPlayed !== undefined ? rev.hoursPlayed : '';
         document.getElementById('input-review-text').value = rev.text || '';

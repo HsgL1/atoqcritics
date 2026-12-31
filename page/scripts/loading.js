@@ -46,7 +46,7 @@
 
     function showWakeNote(on) {
       document.getElementById('wake-note').classList.toggle('hidden', !on);
-      if (on) document.getElementById('boot-loader-text').textContent = 'Сайт просыпается, это около минуты...';
+      if (on) document.getElementById('boot-loader-text').textContent = 'Сайт просыпается, это около минуты…';
     }
 
     function revealApp() {
@@ -71,7 +71,7 @@
       const loginLink = document.getElementById('steam-login-link');
       if (loginLink) {
         loginLink.addEventListener('click', () => {
-          loginLink.querySelector('span').textContent = 'Переход в Steam...';
+          loginLink.querySelector('span').textContent = 'Переходим в Steam…';
         });
       }
 
