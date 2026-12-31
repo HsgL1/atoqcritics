@@ -177,10 +177,10 @@
     // Loads ahead what a tap would otherwise have to wait for: the calendar and the first page
     // of both game lists.
     async function warmUp() {
-      if (!calFresh) await loadCalendar();
-      warmCalendarArt();
       browseFirst.refresh().catch(() => {});
       calAddFirst.refresh().catch(() => {});
+      if (!calFresh) await loadCalendar();
+      warmCalendarArt();
     }
 
     async function loadUsers() {
