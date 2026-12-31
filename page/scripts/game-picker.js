@@ -13,28 +13,12 @@
     function renderGameButtons(gamesList, showHours, animate = false) {
       lastDisplayedGames = gamesList;
       return gamesList.map((g, idx) => {
-        const delay = Math.min(idx * 24, 240);
         const reviewed = modalMode === 'review' && hasUserReviewedGame(g.appId, g.title);
+        const note = showHours ? `${formatHours(g.hoursPlayed)} в Steam` : '';
         if (reviewed) {
-          return `
-            <div ${animate ? `style="animation-delay:${delay}ms;"` : ''} class="${animate ? 'anim-game-item' : ''} liquid-pill-static rounded-2xl p-2.5 flex items-center gap-3 text-left opacity-55 cursor-not-allowed">
-              <img src="${esc(g.img)}" data-appid="${g.appId}" onerror="handleCoverError(this)" alt="${esc(g.title)}" class="w-20 h-10 rounded-xl object-cover shrink-0 bg-[#121a27] grayscale-[35%]" />
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold truncate text-slate-300">${esc(g.title)}</div>
-                <div class="text-[11px] font-semibold text-[#d9ff00]/80">✓ Уже оценено</div>
-              </div>
-            </div>
-          `;
+          return `<div class="pick-g is-done">${headerImg(g.appId, g.title, g.img)}<span><b>${esc(g.title)}</b><span class="label-sm soft">Уже оценена</span></span></div>`;
         }
-        return `
-          <button type="button" data-pick-idx="${idx}" ${animate ? `style="animation-delay:${delay}ms;"` : ''} class="${animate ? 'anim-game-item' : ''} liquid-pill rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] p-2.5 flex items-center gap-3 text-left cursor-pointer group">
-            <img src="${esc(g.img)}" data-appid="${g.appId}" onerror="handleCoverError(this)" alt="${esc(g.title)}" class="w-20 h-10 rounded-xl object-cover shrink-0 bg-[#121a27] group-hover:scale-105 transition duration-200" />
-            <div class="min-w-0">
-              <div class="text-xs font-bold truncate group-hover:text-[#d9ff00] transition">${esc(g.title)}</div>
-              <div class="text-[11px] ${showHours ? 'text-[#66c0f4]' : 'text-slate-400'}">${showHours ? `${g.hoursPlayed} ч. в Steam` : `Steam #${g.appId}`}</div>
-            </div>
-          </button>
-        `;
+        return `<button type="button" data-pick-idx="${idx}" class="pick-g">${headerImg(g.appId, g.title, g.img)}<span><b>${esc(g.title)}</b>${note ? `<span class="label-sm soft num">${note}</span>` : ''}</span></button>`;
       }).join('');
     }
 
@@ -43,6 +27,8 @@
     let lastSteamSearchQuery = '';
     let lastSteamSearchItems = [];
     const MODAL_PAGE_SIZE = 16;
+    // Ровные плашки на месте будущих игр
+    const pickSkeleton = '<div class="pick-g skel"><span></span><span></span></div>'.repeat(8);
 
     function renderModalPagination(curPage, totalPages) {
       const el = document.getElementById('steam-search-pagination');
@@ -60,18 +46,18 @@
       addP(totalPages);
       pages.sort((a, b) => a - b);
 
-      let htmlBtns = `<button type="button" data-mpage="${Math.max(1, curPage - 1)}" ${curPage <= 1 ? 'disabled' : ''} class="liquid-pill px-2.5 py-1 rounded-full text-xs font-bold ${curPage <= 1 ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer hover:text-[#d9ff00]'}">‹</button>`;
+      const step = (to, name, off) => `<button type="button" data-mpage="${to}" ${off ? 'disabled' : ''} class="icon-btn" aria-label="${name}">${name === 'Назад' ? '<i data-lucide="chevron-left" class="icon"></i>' : '<i data-lucide="chevron-right" class="icon"></i>'}</button>`;
+      let htmlBtns = step(Math.max(1, curPage - 1), 'Назад', curPage <= 1);
       let prev = 0;
       for (const p of pages) {
-        if (prev && p - prev > 1) {
-          htmlBtns += '<span class="px-1 text-xs text-slate-500 select-none">…</span>';
-        }
+        if (prev && p - prev > 1) htmlBtns += '<span class="soft">…</span>';
         const active = p === curPage;
-        htmlBtns += `<button type="button" data-mpage="${p}" class="liquid-pill ${active ? 'liquid-pill-active text-[#d9ff00]' : 'text-slate-300 hover:text-white'} min-w-[30px] px-2 py-1 rounded-full text-xs font-bold tabular-nums cursor-pointer">${p}</button>`;
+        htmlBtns += `<button type="button" data-mpage="${p}" class="flt num ${active ? 'is-on' : ''}" ${active ? 'aria-current="page"' : ''} aria-label="Страница ${p}">${p}</button>`;
         prev = p;
       }
-      htmlBtns += `<button type="button" data-mpage="${Math.min(totalPages, curPage + 1)}" ${curPage >= totalPages ? 'disabled' : ''} class="liquid-pill px-2.5 py-1 rounded-full text-xs font-bold ${curPage >= totalPages ? 'opacity-35 cursor-not-allowed' : 'cursor-pointer hover:text-[#d9ff00]'}">›</button>`;
+      htmlBtns += step(Math.min(totalPages, curPage + 1), 'Дальше', curPage >= totalPages);
       el.innerHTML = htmlBtns;
+      paintIcons();
     }
 
     document.getElementById('steam-search-pagination').onclick = e => {
@@ -93,19 +79,19 @@
       const box = document.getElementById('steam-search-results');
       if (searchTab === 'library') {
         if (libraryError && !myLibrary.length) {
-          status.innerHTML = `<span class="text-rose-300">${esc(libraryError)}</span> <button type="button" id="btn-retry-lib" class="ml-2 underline text-[#d9ff00] cursor-pointer">Обновить</button>`;
+          status.innerHTML = `<p class="plate err">${esc(libraryError)}</p><button type="button" id="btn-retry-lib" class="link">Обновить</button>`;
           box.innerHTML = '';
           renderModalPagination(1, 0);
           const retry = document.getElementById('btn-retry-lib');
-          if (retry) retry.onclick = async () => { status.textContent = 'Загрузка библиотеки Steam...'; await loadMyLibrary(); renderSearchResults(false, true); };
+          if (retry) retry.onclick = async () => { status.textContent = 'Загружаю библиотеку Steam…'; await loadMyLibrary(); renderSearchResults(false, true); };
           return;
         }
         if (libraryPrivate && !myLibrary.length) {
-          status.innerHTML = `Библиотека Steam скрыта настройками приватности. Откройте доступ к «Информации об играх» в настройках профиля Steam. <button type="button" id="btn-retry-lib" class="ml-2 underline text-[#d9ff00] cursor-pointer">Обновить</button>`;
+          status.innerHTML = `<p class="plate">Библиотека Steam скрыта настройками приватности. Открой доступ к «Информации об играх» в профиле Steam и обнови.</p><button type="button" id="btn-retry-lib" class="link">Обновить</button>`;
           box.innerHTML = '';
           renderModalPagination(1, 0);
           const retry = document.getElementById('btn-retry-lib');
-          if (retry) retry.onclick = async () => { status.textContent = 'Загрузка библиотеки Steam...'; await loadMyLibrary(); renderSearchResults(false, true); };
+          if (retry) retry.onclick = async () => { status.textContent = 'Загружаю библиотеку Steam…'; await loadMyLibrary(); renderSearchResults(false, true); };
           return;
         }
         const baseLib = modalMode === 'review'
@@ -116,9 +102,10 @@
         if (modalSearchPage > totalPages) modalSearchPage = totalPages;
         const start = (modalSearchPage - 1) * MODAL_PAGE_SIZE;
         const pageItems = allFiltered.slice(start, start + MODAL_PAGE_SIZE);
-        status.innerHTML = `${q ? `Доступно в библиотеке: ${allFiltered.length}` : (modalMode === 'review' ? `Без обзора в библиотеке: ${baseLib.length} из ${myLibrary.length}` : `В вашей библиотеке Steam: ${myLibrary.length} игр`)}${totalPages > 1 ? ` · стр. ${modalSearchPage} из ${totalPages}` : ''} <button type="button" id="btn-retry-lib" class="ml-2 underline text-[#66c0f4] cursor-pointer">Обновить</button>`;
+        const libCount = q ? `Нашлось в библиотеке: ${allFiltered.length}` : (modalMode === 'review' ? `Без обзора: ${baseLib.length} из ${myLibrary.length}` : `Игр в библиотеке: ${myLibrary.length}`);
+        status.innerHTML = `<span>${libCount}</span> <button type="button" id="btn-retry-lib" class="link">Обновить</button>`;
         const retry = document.getElementById('btn-retry-lib');
-        if (retry) retry.onclick = async () => { status.textContent = 'Обновление библиотеки Steam...'; await loadMyLibrary(); renderSearchResults(false, true); };
+        if (retry) retry.onclick = async () => { status.textContent = 'Обновляю библиотеку Steam…'; await loadMyLibrary(); renderSearchResults(false, true); };
         box.innerHTML = renderGameButtons(pageItems, true, animate);
         renderModalPagination(modalSearchPage, totalPages);
         return;
@@ -126,8 +113,8 @@
 
       // Весь каталог Steam — без ключевых слов листаем популярный каталог постранично!
       if (q.length < 2) {
-        status.textContent = `Загрузка каталога Steam (стр. ${modalSearchPage})...`;
-        if (animate) box.innerHTML = '';
+        status.textContent = 'Загружаю каталог Steam…';
+        if (animate) box.innerHTML = pickSkeleton;
         try {
           const r = await fetch(`/api/steam/browse?page=${modalSearchPage}&limit=${MODAL_PAGE_SIZE}`);
           if (mySeq !== steamSearchSeq) return;
@@ -136,14 +123,15 @@
           const rawList = d.games || [];
           const list = modalMode === 'review' ? rawList.filter(g => !hasUserReviewedGame(g.appId, g.title)) : rawList;
           const totalPages = d.totalPages || 50;
-          status.textContent = `Популярные игры Steam · стр. ${modalSearchPage} из ${totalPages}`;
+          status.textContent = 'Популярное в Steam';
           box.innerHTML = list.length
             ? renderGameButtons(list, false, animate)
-            : '<div class="col-span-full py-6 text-center text-xs text-slate-400">Все игры на этой странице уже оценены — перейдите на следующую страницу.</div>';
+            : '<p class="soft">Всё на этой странице у тебя уже оценено. Листай дальше.</p>';
           renderModalPagination(modalSearchPage, totalPages);
         } catch {
           if (mySeq !== steamSearchSeq) return;
-          status.textContent = 'Не удалось загрузить каталог Steam — введите название игры для поиска.';
+          status.textContent = 'Каталог Steam не загрузился. Впиши название игры, поиск работает отдельно.';
+          box.innerHTML = '';
           renderModalPagination(1, 0);
         }
         return;
@@ -152,8 +140,8 @@
       // Поиск по ключевому слову с постраничной навигацией
       let list = lastSteamSearchItems;
       if (q !== lastSteamSearchQuery) {
-        status.textContent = 'Поиск в Steam...';
-        if (animate) box.innerHTML = '';
+        status.textContent = 'Ищу в Steam…';
+        if (animate) box.innerHTML = pickSkeleton;
         const r = await fetch('/api/steam/search?q=' + encodeURIComponent(q));
         if (mySeq !== steamSearchSeq) return;
         const d = await r.json();
@@ -167,10 +155,10 @@
       if (modalSearchPage > totalPages) modalSearchPage = totalPages;
       const start = (modalSearchPage - 1) * MODAL_PAGE_SIZE;
       const pageItems = filteredSearch.slice(start, start + MODAL_PAGE_SIZE);
-      status.textContent = `Найдено в Steam: ${filteredSearch.length}${totalPages > 1 ? ` · стр. ${modalSearchPage} из ${totalPages}` : ''}`;
+      status.textContent = `Нашлось в Steam: ${filteredSearch.length}`;
       box.innerHTML = pageItems.length
         ? renderGameButtons(pageItems, false, animate)
-        : `<div class="col-span-full py-6 text-center text-xs text-slate-400">${list.length ? 'Все найденные игры уже оценены вами.' : 'Игры по этому запросу не найдены.'}</div>`;
+        : `<p class="soft">${list.length ? 'Всё, что нашлось, у тебя уже оценено.' : 'Ничего не нашли. Проверь название или добавь свою игру.'}</p>`;
       renderModalPagination(modalSearchPage, totalPages);
     }
 
@@ -192,16 +180,19 @@
       }
       const searchStep = document.getElementById('modal-step-search');
       const form = document.getElementById('review-form');
+      const subtitle = document.getElementById('modal-subtitle');
+      if (!editingReviewId) subtitle.textContent = 'Двигай ползунки, балл посчитается сам';
       searchStep.classList.add('hidden');
       form.classList.remove('hidden', 'anim-step-right');
       void form.offsetWidth;
       form.classList.add('anim-step-right');
 
-      document.getElementById('selected-game-banner').innerHTML = `<div class="flex items-center gap-3 min-w-0"><img src="${esc(game.img || makeFallbackCover(game.title))}" data-appid="${game.appId}" onerror="handleCoverError(this)" alt="${esc(game.title)}" class="w-20 h-10 rounded-xl object-cover shrink-0 bg-[#121a27]" /><div class="min-w-0"><div class="text-sm font-bold truncate">${esc(game.title)}</div><div class="text-xs text-slate-400">Steam #${game.appId}</div></div></div>${editingReviewId ? '' : '<button type="button" id="btn-back-search" class="liquid-pill px-3 py-1.5 rounded-full text-xs cursor-pointer shrink-0">Сменить</button>'}`;
+      document.getElementById('selected-game-banner').innerHTML = `${headerImg(Number(game.appId) || 0, game.title, game.img)}<span class="title">${esc(game.title)}</span>${editingReviewId ? '' : '<button type="button" id="btn-back-search" class="btn-2">Другая игра</button>'}`;
       const backBtn = document.getElementById('btn-back-search');
       if (backBtn) {
         backBtn.onclick = () => {
           form.classList.add('hidden');
+          subtitle.textContent = 'Поиск по всему каталогу Steam или твоей библиотеке';
           searchStep.classList.remove('hidden', 'anim-step-left');
           void searchStep.offsetWidth;
           searchStep.classList.add('anim-step-left');
@@ -214,6 +205,10 @@
       document.getElementById('toggle-no-narrative').checked = modalNoNarrative;
       renderModalSliders();
       updateScore();
+      const ring = document.getElementById('live-score-ring');
+      ring.classList.remove('slap');
+      void ring.offsetWidth;
+      ring.classList.add('slap');
     }
 
     function renderModalSliders() {
@@ -222,23 +217,10 @@
       document.getElementById('criteria-sliders-container').innerHTML = activeCriteria.map(c => {
         const val = Math.min(maxVal, Math.max(0, Number(modalScores[c.key] || 0)));
         return `
-          <div class="mr-9 sm:mr-0 rounded-2xl bg-white/[0.04] border border-white/[0.08] px-4 py-3 space-y-2 transition hover:border-white/15">
-            <div class="flex justify-between text-sm tabular-nums">
-              <span class="font-medium">${c.label}</span>
-              <b id="cv-${c.key}" style="color:${c.color}">${Math.round(val)} / ${maxVal}</b>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="${maxVal}"
-              step="0.05"
-              value="${val}"
-              data-crit="${c.key}"
-              data-color="${c.color}"
-              data-max="${maxVal}"
-              style="background:${sliderTrackBg(val, c.color, maxVal)};"
-              class="criteria-slider"
-            />
+          <div class="slide">
+            <label for="crit-${c.key}">${c.label}</label>
+            <b id="cv-${c.key}" class="num">${Math.round(val)} / ${maxVal}</b>
+            <input id="crit-${c.key}" type="range" min="0" max="${maxVal}" step="0.05" value="${val}" data-crit="${c.key}" data-max="${maxVal}" aria-valuetext="${Math.round(val)} из ${maxVal}" style="background-image:${sliderTrackBg(val, maxVal)};" class="criteria-slider" />
           </div>
         `;
       }).join('');
@@ -246,13 +228,10 @@
 
     function updateScore() {
       const activeCriteria = CRITERIA.filter(c => !(modalNoNarrative && c.key === 'narrative'));
-      const smoothTotal = activeCriteria.reduce((s, c) => s + Number(modalScores[c.key] || 0), 0);
       const displayTotal = activeCriteria.reduce((s, c) => s + Math.round(Number(modalScores[c.key] || 0)), 0);
       const m = scoreMeta(displayTotal);
       document.getElementById('live-score-number').textContent = displayTotal;
       document.getElementById('live-score-tier').textContent = m.l;
-      document.getElementById('live-score-tier').style.color = m.c;
       const ring = document.getElementById('live-score-ring');
-      ring.style.setProperty('--pct', smoothTotal);
-      ring.style.setProperty('--ring-color', m.c);
+      ['master', 'great', 'ok', 'weak'].forEach(k => ring.classList.toggle('tag-' + k, k === m.key));
     }

@@ -9,12 +9,12 @@
       async function submitPin() {
         const code = inputs.map(i => i.value.trim()).join('');
         if (!/^\d{4}$/.test(code)) {
-          errBox.textContent = 'Введите все 4 цифры';
+          errBox.textContent = 'Нужны все 4 цифры';
           errBox.classList.remove('hidden');
           return;
         }
         btn.disabled = true;
-        btn.textContent = 'Проверка...';
+        btn.textContent = 'Проверяем…';
         errBox.classList.add('hidden');
         try {
           const r = await fetch('/api/access-code/verify', {
@@ -35,7 +35,7 @@
           inputs.forEach(i => { i.value = ''; });
           inputs[0].focus();
         } catch {
-          errBox.textContent = 'Ошибка соединения';
+          errBox.textContent = 'Нет связи с сайтом. Попробуй ещё раз.';
           errBox.classList.remove('hidden');
         } finally {
           btn.disabled = false;

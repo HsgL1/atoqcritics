@@ -51,8 +51,8 @@
             const card = document.querySelector(`#view-feed [data-review-card="${CSS.escape(revId)}"]`);
             if (card) {
               card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              card.style.borderColor = 'rgba(217, 255, 0, 0.8)';
-              setTimeout(() => { card.style.borderColor = ''; }, 1400);
+              card.classList.add('is-found');
+              setTimeout(() => { card.classList.remove('is-found'); }, 1400);
             }
           }, 80);
         }

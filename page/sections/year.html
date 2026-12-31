@@ -1,10 +1,10 @@
-      <section id="view-year" class="hidden space-y-4 anim-view">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="year-title" class="text-2xl sm:text-3xl font-black"></h2>
-          <div class="liquid-glass rounded-full p-1 flex items-center gap-1">
-            <button type="button" data-year-tab="mine" class="liquid-pill px-4 py-2 rounded-full text-xs sm:text-sm font-semibold cursor-pointer">Мои</button>
-            <button type="button" data-year-tab="all" class="liquid-pill px-4 py-2 rounded-full text-xs sm:text-sm font-semibold cursor-pointer">Общие</button>
+      <section id="view-year" class="view wrap hidden anim-view" aria-label="Итоги года">
+        <header class="year-top">
+          <h1 id="year-title" class="display"></h1>
+          <div class="flts" role="group" aria-label="Чьи итоги">
+            <button type="button" data-year-tab="mine" class="flt" aria-pressed="false">Мои</button>
+            <button type="button" data-year-tab="all" class="flt" aria-pressed="false">Общие</button>
           </div>
-        </div>
-        <div id="year-body" class="space-y-4"></div>
+        </header>
+        <div id="year-body"></div>
       </section>

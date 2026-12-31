@@ -1,70 +1,47 @@
-      <section id="view-home" class="space-y-5 anim-view">
-        <button id="home-year-banner" type="button" data-open-year="1" class="hidden w-full liquid-glass rounded-[28px] p-4 sm:p-5 items-center gap-4 text-left cursor-pointer" style="background:linear-gradient(120deg, rgba(217,255,0,0.20), rgba(102,192,244,0.16));">
-          <span class="text-3xl shrink-0">🎄</span>
-          <span class="flex-1 min-w-0"><span id="home-year-banner-title" class="block text-lg font-black"></span><span class="block text-xs text-slate-300">Игра года, ваши рекорды и самые спорные оценки</span></span>
-          <span class="btn-acid px-4 py-2 rounded-full text-xs shrink-0">Смотреть</span>
+      <section id="view-home" class="view anim-view" aria-label="Главная">
+        <button id="home-year-banner" type="button" data-open-year="1" class="wrap year-line hidden">
+          <span id="home-year-banner-title" class="h-md"></span>
+          <span class="soft">Игра года, твои рекорды и самые спорные оценки</span>
+          <i data-lucide="arrow-right" class="icon"></i>
         </button>
-        <!-- Hero KPI Summary Row -->
-        <div id="home-kpi-row" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
 
-        <!-- Score Category Distribution (от Слабо до Шедевр) -->
-        <div class="liquid-glass rounded-[28px] p-5 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#66c0f4]/15 text-[#66c0f4] border border-[#66c0f4]/30">Распределение оценок</span>
-              <h2 class="text-lg sm:text-xl font-bold mt-1">Игры по категориям оценок</h2>
-            </div>
-            <span id="home-dist-subtitle" class="text-xs text-slate-400"></span>
-          </div>
-          <!-- Stacked Liquid Glass Progress Bar -->
-          <div id="home-stacked-bar" class="h-4 rounded-full bg-white/[0.06] border border-white/10 overflow-hidden flex p-0.5 gap-0.5"></div>
-          <!-- 4 Category Cards: Слабо -> Неплохо -> Отлично -> Шедевр -->
-          <div id="home-category-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        <!-- Главный обзор: свежий обзор с текстом -->
+        <div class="spread">
+          <article id="home-lead" class="wrap lead film-host"></article>
+          <svg class="paper-scrap scrap-lead" viewBox="0 0 304 156" aria-hidden="true"><defs><clipPath id="scrap-5"><path d="M4 18L12 20L20 16L34 17L41 16L51 14L62 13L72 13L79 13L91 15L97 13L109 13L115 13L129 12L136 10L147 11L157 8L163 11L174 9L183 10L190 7L203 9L209 8L219 8L231 5L239 4L248 7L259 4L269 1L279 2L288 4L288 7L288 16L293 24L292 34L291 37L292 45L298 55L297 64L299 71L290 72L286 77L283 79L278 89L271 85L267 92L260 98L251 101L252 104L246 107L235 114L233 111L231 115L222 117L217 122L210 131L206 128L199 129L184 131L177 134L170 137L169 138L160 134L150 137L140 137L138 136L131 142L120 143L111 139L107 143L96 145L86 148L85 151L77 147L65 149L58 147L55 138L54 135L50 119L46 115L41 100L36 94L35 83L31 75L26 63L17 57L13 48L14 36L9 26L1 17Z"/></clipPath></defs><g clip-path="url(#scrap-5)"><path class="ps-bg" d="M0 0H304V156H0Z"/><g class="ps-l"><path d="M151 20H278" stroke-dasharray="21 3 10 3"/><path d="M154 27H277" stroke-dasharray="14 3 9 3"/><path d="M152 34H275" stroke-dasharray="22 3 12 3"/><path d="M155 41H279" stroke-dasharray="14 3 13 3"/><path d="M153 48H275" stroke-dasharray="19 3 9 3"/><path d="M156 55H275" stroke-dasharray="10 3 4 3"/><path d="M155 62H274" stroke-dasharray="9 3 6 3"/></g><text class="ps-t" x="14" y="128" transform="rotate(-5 14 128)">ОБЗОР</text></g></svg>
         </div>
 
-        <!-- Site-wide Top Highest & Top Lowest Rated Games -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="liquid-glass rounded-[28px] p-5 sm:p-6 space-y-4">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-2xl bg-[#d9ff00]/15 border border-[#d9ff00]/40 flex items-center justify-center text-[#d9ff00] text-lg">🏆</div>
-                <div>
-                  <h3 class="text-base sm:text-lg font-bold text-white">Самые высокооценённые</h3>
-                  <p class="text-xs text-slate-400">Лучшие игры по среднему баллу сайта</p>
-                </div>
-              </div>
-              <button type="button" data-open-games-top="best" class="liquid-pill px-3 py-1.5 rounded-full text-[11px] font-semibold text-[#d9ff00] flex items-center gap-1 cursor-pointer shrink-0">
-                <span>Весь топ</span><i data-lucide="arrow-right" class="w-3 h-3"></i>
-              </button>
-            </div>
-            <div id="home-top-best" class="space-y-2.5"></div>
-          </div>
+        <svg class="torn torn-lead" viewBox="0 0 1600 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0.0 96.0L14.9 95.5L29.5 95.4L39.8 96.5L54.9 95.4L63.0 97.8L75.6 97.7L89.6 97.5L96.4 98.1L101.4 97.2L106.7 98.3L120.3 96.7L134.9 96.1L145.7 94.1L154.8 93.8L167.3 91.3L177.4 90.2L185.1 89.1L194.3 86.9L209.4 85.8L214.9 83.8L230.2 82.2L235.5 82.2L241.4 82.4L247.4 82.8L261.5 82.2L271.9 80.5L280.8 81.9L287.3 81.1L302.0 81.9L317.9 82.3L327.5 80.6L339.3 79.9L349.6 81.5L360.0 81.0L365.7 80.7L376.6 81.0L382.0 80.3L389.6 79.5L397.0 79.5L403.7 78.5L416.1 77.2L430.8 77.2L437.8 76.7L448.4 77.4L461.6 76.1L474.8 74.5L485.4 75.2L496.5 76.7L507.4 77.5L522.6 78.5L529.6 78.3L536.3 79.4L543.3 78.6L554.9 79.9L563.3 78.4L576.7 78.7L592.0 77.4L600.6 75.3L611.8 75.5L621.1 75.3L628.0 75.6L637.5 75.4L647.7 72.7L656.9 71.8L666.0 71.7L679.4 69.1L689.9 70.0L700.8 67.9L707.3 65.7L712.4 65.1L722.6 63.4L731.9 63.2L740.9 63.5L753.7 62.5L769.1 63.9L781.5 63.0L788.1 65.3L798.1 65.4L810.6 67.2L817.3 69.1L830.4 68.2L845.6 68.2L855.9 68.2L868.8 67.8L882.5 65.9L889.7 64.4L900.8 62.5L909.7 62.2L918.8 61.1L929.0 62.1L938.1 63.6L948.3 63.8L961.8 63.7L970.7 62.6L977.7 60.0L990.4 60.6L1002.6 59.8L1009.1 59.3L1018.2 59.1L1028.2 59.4L1034.9 58.7L1041.0 59.9L1046.8 61.0L1058.6 62.0L1072.5 61.3L1087.8 59.3L1099.4 57.5L1108.3 55.3L1123.8 54.2L1128.9 51.5L1136.4 50.2L1145.2 49.5L1160.5 49.1L1176.1 50.1L1181.7 52.3L1189.9 52.6L1201.5 53.7L1214.4 53.1L1227.0 51.8L1233.7 49.9L1247.8 47.7L1263.3 45.3L1275.2 44.0L1281.1 42.7L1294.7 43.3L1309.6 43.9L1321.0 43.6L1336.1 43.6L1346.8 42.6L1352.9 41.1L1366.6 40.7L1378.6 40.6L1385.6 39.8L1397.2 39.3L1410.2 39.5L1422.1 37.8L1436.8 35.1L1443.3 33.9L1453.7 31.8L1461.3 31.6L1470.8 29.6L1479.3 30.9L1485.0 30.5L1497.4 29.4L1510.1 29.1L1522.1 28.9L1528.9 28.5L1537.1 28.5L1550.4 28.0L1562.6 28.1L1574.2 27.7L1584.5 29.0L1599.2 29.0L1599.2 34.6L1584.5 35.4L1574.2 35.2L1562.6 34.7L1550.4 35.0L1537.1 35.3L1528.9 34.6L1522.1 32.3L1510.1 33.9L1497.4 33.7L1485.0 35.8L1479.3 37.2L1470.8 38.5L1461.3 39.4L1453.7 38.6L1443.3 40.1L1436.8 40.5L1422.1 39.5L1410.2 40.8L1397.2 43.4L1385.6 41.7L1378.6 43.2L1366.6 46.1L1352.9 46.7L1346.8 46.1L1336.1 47.2L1321.0 46.5L1309.6 45.6L1294.7 47.6L1281.1 46.3L1275.2 49.9L1263.3 49.0L1247.8 51.8L1233.7 54.0L1227.0 53.1L1214.4 57.2L1201.5 55.7L1189.9 56.7L1181.7 56.9L1176.1 55.9L1160.5 57.0L1145.2 55.8L1136.4 56.9L1128.9 56.4L1123.8 59.0L1108.3 61.1L1099.4 62.4L1087.8 63.5L1072.5 65.4L1058.6 66.9L1046.8 68.7L1041.0 67.2L1034.9 69.3L1028.2 68.1L1018.2 69.5L1009.1 69.8L1002.6 71.4L990.4 72.2L977.7 73.0L970.7 74.0L961.8 73.2L948.3 72.4L938.1 73.0L929.0 72.2L918.8 72.1L909.7 73.4L900.8 74.2L889.7 75.4L882.5 76.0L868.8 78.2L855.9 78.3L845.6 77.8L830.4 77.8L817.3 78.1L810.6 76.0L798.1 75.7L788.1 75.0L781.5 73.9L769.1 70.2L753.7 69.7L740.9 69.6L731.9 69.0L722.6 70.3L712.4 72.3L707.3 72.5L700.8 74.1L689.9 75.1L679.4 77.0L666.0 78.4L656.9 79.9L647.7 78.7L637.5 81.3L628.0 82.3L621.1 82.9L611.8 83.8L600.6 84.8L592.0 86.9L576.7 87.9L563.3 86.1L554.9 86.4L543.3 87.3L536.3 86.2L529.6 87.0L522.6 86.5L507.4 88.6L496.5 85.5L485.4 84.7L474.8 84.9L461.6 85.8L448.4 85.0L437.8 83.8L430.8 86.4L416.1 84.5L403.7 86.5L397.0 85.7L389.6 87.3L382.0 85.5L376.6 88.3L365.7 88.3L360.0 87.4L349.6 87.1L339.3 86.5L327.5 87.6L317.9 85.3L302.0 84.8L287.3 83.9L280.8 82.4L271.9 82.8L261.5 84.2L247.4 85.2L241.4 83.8L235.5 86.5L230.2 87.0L214.9 87.3L209.4 88.3L194.3 91.2L185.1 91.7L177.4 94.3L167.3 98.3L154.8 97.6L145.7 98.9L134.9 99.6L120.3 99.5L106.7 101.6L101.4 102.0L96.4 101.3L89.6 103.0L75.6 101.5L63.0 98.8L54.9 99.3L39.8 99.0L29.5 99.1L14.9 101.2L0.0 101.3Z"/></svg>
 
-          <div class="liquid-glass rounded-[28px] p-5 sm:p-6 space-y-4">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-2xl bg-rose-500/15 border border-rose-400/40 flex items-center justify-center text-rose-400 text-lg">💀</div>
-                <div>
-                  <h3 class="text-base sm:text-lg font-bold text-white">Самые низкооценённые</h3>
-                  <p class="text-xs text-slate-400">Игры с самым низким средним баллом</p>
-                </div>
-              </div>
-              <button type="button" data-open-games-top="worst" class="liquid-pill px-3 py-1.5 rounded-full text-[11px] font-semibold text-rose-400 flex items-center gap-1 cursor-pointer shrink-0">
-                <span>Весь топ</span><i data-lucide="arrow-right" class="w-3 h-3"></i>
-              </button>
-            </div>
-            <div id="home-top-worst" class="space-y-2.5"></div>
-          </div>
+        <!-- Короткие фразы из других обзоров -->
+        <section id="home-says" class="wrap says" aria-labelledby="says-h"></section>
+
+        <!-- Топ лучших и худших -->
+        <div class="wrap tops">
+          <section class="best" aria-labelledby="best-h">
+            <h2 class="h-md quiet" id="best-h">Лучшее у нас</h2>
+            <ol id="home-top-best"></ol>
+            <button type="button" class="link" data-open-games-top="best">Весь топ лучших</button>
+          </section>
+          <section class="worst" aria-labelledby="worst-h">
+            <h2 class="h-md quiet" id="worst-h">Худшее</h2>
+            <ol id="home-top-worst"></ol>
+            <button type="button" class="link" data-open-games-top="worst">Весь топ худших</button>
+          </section>
         </div>
 
-        <!-- Most Active Critics Leaderboard -->
-        <div class="liquid-glass rounded-[28px] p-5 sm:p-6 space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#d9ff00]/15 text-[#d9ff00] border border-[#d9ff00]/35">Рейтинг активности</span>
-              <h3 class="text-lg sm:text-xl font-bold mt-1">Топ самых активных пользователей</h3>
-            </div>
-          </div>
-          <div id="home-active-users" class="space-y-2.5"></div>
+        <svg class="torn torn-club" viewBox="0 0 1600 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0.0 23.8L7.6 24.3L21.0 24.1L33.9 23.4L43.5 20.9L51.5 19.3L62.7 18.8L71.0 16.1L78.6 16.3L93.3 17.0L102.0 17.5L111.4 17.4L121.0 17.4L129.5 16.0L135.3 17.1L146.7 15.5L160.8 15.7L166.6 14.8L176.4 13.8L188.6 15.4L204.3 15.3L216.8 14.3L231.1 16.4L243.9 16.6L255.6 17.4L268.3 16.0L280.6 15.0L293.0 15.8L305.0 17.7L315.3 18.4L324.3 20.1L330.6 21.4L341.4 22.1L347.2 24.6L353.3 26.8L367.9 28.5L379.6 30.3L393.7 30.3L404.5 33.8L417.5 33.2L430.2 34.2L445.9 36.1L453.9 37.6L462.1 38.6L471.5 40.4L481.5 41.5L495.4 41.4L510.4 43.0L524.2 43.0L531.5 42.2L539.8 40.9L550.6 40.8L565.1 41.3L572.6 41.0L586.7 44.4L598.6 44.8L608.3 46.7L620.8 47.7L627.4 48.6L633.5 47.4L640.1 47.3L655.6 47.6L669.5 47.7L681.2 47.5L688.2 48.4L704.2 47.4L712.9 48.0L718.5 48.0L725.6 48.3L735.4 48.5L746.0 49.2L759.5 50.9L770.7 50.9L780.6 51.2L794.3 50.6L805.6 51.5L821.0 52.4L835.1 52.4L845.4 52.8L852.6 54.4L859.2 55.7L866.2 55.8L874.8 56.5L884.7 55.2L897.7 54.5L911.4 55.7L923.8 56.5L934.8 56.4L946.6 55.8L955.7 57.0L964.9 57.5L971.7 57.5L979.1 57.0L984.9 59.5L990.4 59.1L999.6 58.6L1010.0 59.3L1020.5 59.2L1034.1 58.7L1049.8 58.3L1061.8 60.6L1071.8 60.7L1078.0 60.9L1091.9 61.0L1104.3 62.1L1117.8 64.0L1132.7 65.3L1137.7 68.2L1143.0 69.5L1158.7 68.9L1166.3 68.8L1179.8 68.9L1185.1 69.6L1195.9 71.0L1208.2 71.8L1215.7 71.0L1225.6 71.0L1230.9 69.3L1244.8 68.9L1252.2 67.2L1260.5 66.8L1272.6 66.1L1283.8 64.7L1291.5 62.9L1297.8 63.1L1311.4 62.2L1327.0 62.3L1333.3 62.2L1347.3 63.4L1362.2 65.2L1377.7 64.8L1385.4 64.2L1397.7 66.0L1408.0 66.4L1416.7 68.1L1428.4 67.7L1440.0 68.1L1455.9 67.0L1470.7 66.4L1476.1 66.4L1483.5 66.8L1495.5 66.3L1506.2 65.7L1515.6 67.2L1524.7 66.9L1539.5 66.5L1545.8 65.6L1554.7 67.3L1569.9 66.7L1575.9 66.1L1584.7 66.4L1591.6 65.4L1591.6 75.5L1584.7 75.2L1575.9 78.0L1569.9 77.8L1554.7 78.4L1545.8 79.3L1539.5 80.1L1524.7 78.2L1515.6 79.7L1506.2 78.1L1495.5 80.1L1483.5 80.5L1476.1 78.7L1470.7 80.5L1455.9 81.1L1440.0 82.0L1428.4 81.9L1416.7 80.3L1408.0 77.7L1397.7 76.5L1385.4 75.7L1377.7 74.4L1362.2 72.7L1347.3 70.1L1333.3 69.8L1327.0 69.8L1311.4 69.2L1297.8 70.1L1291.5 70.2L1283.8 68.7L1272.6 69.6L1260.5 70.7L1252.2 71.7L1244.8 75.1L1230.9 76.4L1225.6 77.6L1215.7 77.1L1208.2 76.9L1195.9 75.8L1185.1 76.7L1179.8 75.6L1166.3 76.6L1158.7 76.7L1143.0 76.1L1137.7 73.4L1132.7 72.6L1117.8 72.0L1104.3 71.9L1091.9 70.3L1078.0 71.6L1071.8 70.1L1061.8 70.9L1049.8 71.5L1034.1 72.9L1020.5 72.3L1010.0 70.7L999.6 69.9L990.4 69.2L984.9 67.8L979.1 67.7L971.7 66.8L964.9 65.9L955.7 64.7L946.6 66.2L934.8 64.5L923.8 63.4L911.4 64.7L897.7 64.8L884.7 65.3L874.8 64.4L866.2 63.8L859.2 63.1L852.6 61.5L845.4 59.9L835.1 58.8L821.0 55.7L805.6 55.5L794.3 55.3L780.6 57.0L770.7 54.9L759.5 56.0L746.0 56.5L735.4 55.7L725.6 54.6L718.5 55.9L712.9 54.9L704.2 53.8L688.2 56.7L681.2 54.9L669.5 53.5L655.6 53.8L640.1 56.1L633.5 53.8L627.4 55.1L620.8 55.3L608.3 52.6L598.6 53.0L586.7 50.2L572.6 50.3L565.1 49.3L550.6 48.4L539.8 50.3L531.5 50.1L524.2 49.3L510.4 50.2L495.4 52.1L481.5 51.4L471.5 48.8L462.1 48.9L453.9 47.6L445.9 44.8L430.2 44.5L417.5 42.3L404.5 41.3L393.7 39.5L379.6 37.9L367.9 35.4L353.3 35.3L347.2 33.2L341.4 31.2L330.6 29.1L324.3 30.0L315.3 27.1L305.0 24.8L293.0 25.1L280.6 24.3L268.3 24.9L255.6 24.8L243.9 24.6L231.1 24.1L216.8 22.3L204.3 23.1L188.6 22.7L176.4 22.5L166.6 24.1L160.8 24.7L146.7 25.9L135.3 24.0L129.5 25.1L121.0 24.0L111.4 23.7L102.0 23.8L93.3 23.9L78.6 26.6L71.0 28.2L62.7 27.0L51.5 28.3L43.5 28.8L33.9 29.2L21.0 28.5L7.6 29.6L0.0 29.2Z"/></svg>
+
+        <!-- Все игры по категориям и люди -->
+        <div class="wrap club">
+          <section aria-labelledby="home-dist-subtitle">
+            <h2 class="h-lg split"><span id="home-dist-subtitle"></span> <span id="home-category-grid"></span></h2>
+            <div id="home-stacked-bar" class="strip"></div>
+            <p id="home-kpi-row" class="kpi label soft num"></p>
+          </section>
+          <section aria-labelledby="who-h">
+            <h2 class="h-md quiet" id="who-h">Кто сколько пишет</h2>
+            <ul id="home-active-users" class="who"></ul>
+          </section>
         </div>
       </section>

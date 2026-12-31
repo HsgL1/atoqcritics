@@ -1,77 +1,71 @@
-      <section id="view-profile" class="hidden space-y-5 anim-view">
-        <div id="profile-back-bar" class="hidden">
-          <button id="btn-back-to-feed" type="button" class="liquid-pill px-4 py-2 rounded-full text-xs sm:text-sm cursor-pointer">← Вернуться в ленту</button>
-        </div>
-        <div id="profile-header-card" class="liquid-glass rounded-[28px] p-5 sm:p-6"></div>
-        <div id="profile-taste" class="hidden liquid-glass rounded-[28px] p-4 sm:p-6 space-y-4"></div>
-
-        <!-- Profile Sub-Tabs: Хочу поиграть / Играю / Обзоры -->
-        <div id="profile-subtabs" class="liquid-glass rounded-full p-1 sm:p-1.5 flex items-center gap-1 w-full sm:inline-flex sm:w-auto">
-          <button type="button" data-profile-tab="want" class="liquid-pill flex-[1.55] sm:flex-initial px-2.5 sm:px-5 py-2 rounded-full text-[11px] sm:text-sm font-semibold flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-            <i data-lucide="clock" class="w-3.5 h-3.5 text-[#66c0f4] shrink-0 hidden sm:inline"></i>
-            <span>Хочу поиграть</span>
-            <span id="ptab-cnt-want" class="text-[10px] sm:text-[11px] opacity-75 tabular-nums">0</span>
-          </button>
-          <button type="button" data-profile-tab="playing" class="liquid-pill flex-1 sm:flex-initial px-2 sm:px-5 py-2 rounded-full text-[11px] sm:text-sm font-semibold flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-            <i data-lucide="gamepad-2" class="w-3.5 h-3.5 text-[#d9ff00] shrink-0 hidden sm:inline"></i>
-            <span>Играю</span>
-            <span id="ptab-cnt-playing" class="text-[10px] sm:text-[11px] opacity-75 tabular-nums">0</span>
-          </button>
-          <button type="button" data-profile-tab="reviews" class="liquid-pill liquid-pill-active flex-1 sm:flex-initial px-2 sm:px-5 py-2 rounded-full text-[11px] sm:text-sm font-semibold flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer">
-            <span>Обзоры</span>
-            <span id="ptab-cnt-reviews" class="text-[10px] sm:text-[11px] opacity-75 tabular-nums">0</span>
-          </button>
+      <section id="view-profile" class="view hidden anim-view" aria-label="Профиль">
+        <div id="profile-back-bar" class="wrap hidden">
+          <button id="btn-back-to-feed" type="button" class="link"><i data-lucide="arrow-left" class="icon"></i>Вернуться в ленту</button>
         </div>
 
-        <!-- TAB 1: REVIEWS -->
-        <div id="profile-tab-reviews" class="space-y-5 anim-view">
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div class="liquid-glass rounded-[26px] p-4 sm:p-5">
-              <h3 class="text-base font-bold text-[#d9ff00] mb-3">Топ-5 лучших игр</h3>
-              <div id="profile-top-best" class="space-y-2"></div>
-            </div>
-            <div class="liquid-glass rounded-[26px] p-4 sm:p-5">
-              <h3 class="text-base font-bold text-rose-400 mb-3">Топ-5 худших игр</h3>
-              <div id="profile-top-worst" class="space-y-2"></div>
-            </div>
+        <!-- Человек и его характер -->
+        <div class="p-hero">
+          <svg class="paper-scrap p-scrap" viewBox="0 0 304 156" aria-hidden="true"><defs><clipPath id="scrap-7"><path d="M4 18L13 16L22 16L34 16L41 15L50 18L61 15L71 16L78 15L89 15L100 11L110 14L116 14L127 9L134 9L145 9L155 11L166 10L175 7L182 10L190 8L201 7L211 7L218 4L230 5L240 4L246 3L259 4L269 1L276 2L288 -0L287 11L288 15L290 22L293 34L295 37L294 45L294 55L298 63L300 73L298 76L286 73L286 77L281 86L274 85L270 94L263 94L254 103L253 101L241 105L239 114L231 110L229 118L218 125L213 126L207 130L206 132L195 133L187 133L180 130L175 135L161 137L156 139L148 138L144 135L139 137L124 137L120 145L116 145L106 140L95 147L87 146L79 146L74 148L66 148L59 147L57 143L55 133L45 121L45 112L37 101L38 92L35 83L27 72L25 65L19 54L19 47L13 35L6 28L1 16Z"/></clipPath></defs><g clip-path="url(#scrap-7)"><path class="ps-bg" d="M0 0H304V156H0Z"/><g class="ps-l"><path d="M154 20H280" stroke-dasharray="18 3 6 3"/><path d="M154 27H275" stroke-dasharray="10 3 10 3"/><path d="M154 34H269" stroke-dasharray="14 3 6 3"/><path d="M154 41H271" stroke-dasharray="14 3 9 3"/><path d="M153 48H276" stroke-dasharray="15 3 11 3"/><path d="M151 55H270" stroke-dasharray="11 3 9 3"/><path d="M152 62H274" stroke-dasharray="15 3 8 3"/></g><text class="ps-t" x="14" y="128" transform="rotate(-5 14 128)">ВКУС</text></g></svg>
+          <div id="profile-header-card" class="wrap p-top film-host"></div>
+        </div>
+
+        <!-- Полка: обложки стоят по десяткам баллов -->
+        <section id="profile-scores" class="wrap p-scores" aria-labelledby="p-shelf-h">
+          <h2 class="h-lg" id="p-shelf-h"></h2>
+          <div id="profile-shelf"></div>
+          <div id="profile-ends" class="p-ends num">
+            <div><h3 class="label muted">Выше всего</h3><ul id="profile-top-best"></ul></div>
+            <div><h3 class="label muted">Ниже всего</h3><ul id="profile-top-worst"></ul></div>
           </div>
-          <div class="liquid-glass rounded-[24px] p-3.5 flex flex-col md:flex-row gap-3">
-            <div class="relative flex-1">
-              <input id="profile-search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Поиск в профиле..." class="w-full pl-4 pr-10 py-2.5 rounded-full bg-white/[0.06] border border-white/12 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#66c0f4] transition" />
-              <button id="clear-profile-search" type="button" title="Очистить поиск" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-xs text-slate-300 hover:text-white flex items-center justify-center transition cursor-pointer">✕</button>
-            </div>
-            <select id="profile-sort" class="px-4 py-2.5 rounded-full bg-[#141b29] border border-white/15 text-sm text-slate-200 cursor-pointer">
-              <option value="newest">Сначала новые</option>
-              <option value="highest">Высокий балл</option>
-              <option value="lowest">Низкий балл</option>
-              <option value="popular">Популярные</option>
-            </select>
-          </div>
-          <div id="profile-reviews-list" class="space-y-4"></div>
-        </div>
+        </section>
 
-        <!-- TAB 2 & 3: PLAYING & WANT TO PLAY POSTER GRID -->
-        <div id="profile-tab-list" class="hidden space-y-4 anim-view">
-          <div class="liquid-glass rounded-[26px] p-4 sm:p-6 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5">
-                <div id="plist-icon-box" class="w-9 h-9 rounded-2xl flex items-center justify-center"></div>
-                <div>
-                  <h3 id="plist-title" class="text-base sm:text-lg font-bold text-white">Играю сейчас</h3>
-                  <p id="plist-subtitle" class="text-xs text-slate-400"></p>
+        <svg class="torn p-torn" viewBox="0 0 1600 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0.0 93.1L9.8 93.5L15.1 93.8L30.8 90.7L39.4 88.5L51.8 88.2L59.4 87.4L69.0 86.1L76.1 86.0L87.2 84.7L93.8 86.5L107.9 86.0L118.3 86.6L123.8 85.9L131.6 86.4L137.0 88.0L150.9 87.9L160.1 89.0L171.7 89.2L185.7 87.5L193.1 87.7L202.8 86.4L216.1 85.8L227.0 87.2L235.3 86.7L248.8 85.4L257.8 85.2L265.9 83.3L276.8 82.5L285.3 80.8L294.1 77.6L300.2 75.8L309.4 74.0L317.8 75.1L324.3 74.5L340.2 73.5L347.0 72.7L362.5 71.3L378.0 68.8L387.6 67.7L394.5 68.2L410.4 66.8L422.4 65.3L429.9 65.7L442.3 63.9L456.4 63.5L472.1 63.6L486.6 64.7L494.4 66.7L501.7 66.3L509.7 67.4L520.4 66.2L528.0 66.2L535.2 66.9L545.6 68.0L551.0 68.5L560.8 69.6L574.9 70.0L587.2 71.9L602.9 73.0L615.5 73.0L621.4 72.8L637.1 73.2L652.3 72.5L660.6 72.4L674.7 69.8L684.0 67.7L690.3 66.4L706.3 64.1L720.7 63.5L725.9 62.2L735.2 61.2L747.4 61.1L759.0 59.9L767.7 61.1L774.9 60.1L790.7 59.9L800.3 58.7L812.6 59.2L827.4 59.4L842.8 60.2L857.9 59.4L870.5 58.3L882.9 57.5L897.9 57.0L907.3 57.3L923.2 57.3L929.8 55.6L944.3 55.1L953.4 54.0L963.2 53.8L977.9 53.8L993.6 56.1L1004.1 57.5L1016.0 59.4L1026.0 59.7L1040.0 61.5L1051.5 61.0L1058.7 61.4L1072.7 62.3L1083.4 62.0L1093.7 61.2L1104.2 61.9L1117.7 60.2L1127.5 58.4L1139.0 58.7L1147.6 59.0L1160.9 59.4L1168.4 58.9L1175.1 59.6L1190.1 60.1L1202.2 59.7L1207.4 59.9L1218.6 59.6L1228.5 60.5L1243.7 61.6L1252.6 61.4L1259.5 60.6L1270.6 62.2L1285.4 63.5L1292.8 64.3L1299.5 63.8L1308.9 62.8L1316.9 63.2L1329.6 61.1L1345.4 59.7L1358.4 56.7L1372.1 54.6L1380.2 51.6L1388.2 50.5L1400.2 48.6L1409.3 48.5L1417.1 46.7L1425.4 45.5L1431.4 43.2L1437.3 42.2L1442.5 40.6L1457.6 41.0L1471.8 39.1L1482.5 38.4L1496.6 36.7L1511.5 36.4L1518.7 34.4L1525.8 35.1L1536.9 33.7L1546.0 33.0L1555.8 34.1L1563.4 33.0L1574.4 33.6L1587.0 31.8L1593.5 30.1L1593.5 36.9L1587.0 36.3L1574.4 36.9L1563.4 37.9L1555.8 39.6L1546.0 39.3L1536.9 39.9L1525.8 38.6L1518.7 41.5L1511.5 42.6L1496.6 42.8L1482.5 45.5L1471.8 47.8L1457.6 47.2L1442.5 47.8L1437.3 50.5L1431.4 51.2L1425.4 53.5L1417.1 55.6L1409.3 57.4L1400.2 58.8L1388.2 58.1L1380.2 58.8L1372.1 61.8L1358.4 64.5L1345.4 65.4L1329.6 65.5L1316.9 66.2L1308.9 68.9L1299.5 68.4L1292.8 70.6L1285.4 69.7L1270.6 69.6L1259.5 69.4L1252.6 67.7L1243.7 66.1L1228.5 67.0L1218.6 64.6L1207.4 65.3L1202.2 65.5L1190.1 67.5L1175.1 67.3L1168.4 67.4L1160.9 66.8L1147.6 67.3L1139.0 66.3L1127.5 66.8L1117.7 67.6L1104.2 70.9L1093.7 73.0L1083.4 72.5L1072.7 71.9L1058.7 71.4L1051.5 70.8L1040.0 71.4L1026.0 69.8L1016.0 68.6L1004.1 68.5L993.6 65.4L977.9 64.8L963.2 63.2L953.4 63.4L944.3 62.4L929.8 64.0L923.2 64.4L907.3 65.7L897.9 65.9L882.9 66.6L870.5 64.7L857.9 65.4L842.8 66.2L827.4 67.8L812.6 67.5L800.3 67.7L790.7 68.4L774.9 68.0L767.7 66.8L759.0 66.5L747.4 65.0L735.2 66.4L725.9 67.4L720.7 69.5L706.3 70.6L690.3 72.1L684.0 73.7L674.7 72.5L660.6 74.0L652.3 74.4L637.1 75.9L621.4 77.6L615.5 77.7L602.9 78.3L587.2 76.7L574.9 78.3L560.8 74.0L551.0 74.8L545.6 71.1L535.2 70.5L528.0 70.0L520.4 68.8L509.7 67.8L501.7 67.5L494.4 67.3L486.6 66.2L472.1 66.6L456.4 66.0L442.3 65.3L429.9 66.7L422.4 68.5L410.4 67.4L394.5 70.7L387.6 72.1L378.0 71.6L362.5 75.5L347.0 77.1L340.2 79.2L324.3 80.4L317.8 81.9L309.4 81.8L300.2 84.0L294.1 84.2L285.3 85.7L276.8 86.4L265.9 88.1L257.8 91.0L248.8 92.7L235.3 92.4L227.0 92.6L216.1 93.5L202.8 94.0L193.1 96.1L185.7 95.0L171.7 96.1L160.1 94.6L150.9 96.0L137.0 95.8L131.6 95.9L123.8 95.0L118.3 93.2L107.9 92.6L93.8 92.6L87.2 93.3L76.1 94.2L69.0 91.5L59.4 94.4L51.8 95.8L39.4 95.9L30.8 95.6L15.1 97.4L9.8 96.9L0.0 97.8Z"/></svg>
+
+        <div id="profile-taste" class="wrap hidden"></div>
+
+        <!-- Обзоры, «Хочу поиграть» и «Играю» -->
+        <div class="wrap p-lists">
+          <div id="profile-subtabs" class="flts" role="group" aria-label="Списки профиля">
+            <button type="button" data-profile-tab="reviews" class="flt flt-main is-on" aria-pressed="true">Обзоры <span id="ptab-cnt-reviews" class="num">0</span></button>
+            <button type="button" data-profile-tab="want" class="flt" aria-pressed="false">Хочу поиграть <span id="ptab-cnt-want" class="num">0</span></button>
+            <button type="button" data-profile-tab="playing" class="flt" aria-pressed="false">Играю <span id="ptab-cnt-playing" class="num">0</span></button>
+          </div>
+
+          <!-- Обзоры -->
+          <div id="profile-tab-reviews" class="anim-view">
+            <div class="feed-ctl">
+              <div class="field">
+                <label for="profile-search">Игра или слово</label>
+                <div class="srch">
+                  <input id="profile-search" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+                  <button id="clear-profile-search" type="button" title="Очистить поиск" aria-label="Очистить поиск" class="srch-x hidden"><i data-lucide="x" class="icon"></i></button>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
-                <button id="btn-plist-sort" type="button" title="Сменить сортировку" class="liquid-pill px-3 py-2 rounded-full text-xs font-semibold text-slate-200 flex items-center gap-1.5 cursor-pointer">
-                  <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
-                  <span id="plist-sort-label">Новые</span>
-                </button>
-                <button id="btn-plist-add" type="button" class="hidden btn-acid px-4 py-2 rounded-full text-xs sm:text-sm cursor-pointer">
-                  + Добавить игру
-                </button>
+              <div class="field">
+                <label for="profile-sort">Порядок</label>
+                <select id="profile-sort">
+                  <option value="newest">Сначала новые</option>
+                  <option value="highest">Высокий балл</option>
+                  <option value="lowest">Низкий балл</option>
+                  <option value="popular">Популярные</option>
+                </select>
               </div>
             </div>
-            <div id="profile-list-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></div>
+            <div id="profile-reviews-list" class="p-revs"></div>
+          </div>
+
+          <!-- Списки игр -->
+          <div id="profile-tab-list" class="hidden anim-view">
+            <div class="p-list-top">
+              <span id="plist-icon-box" class="muted" aria-hidden="true"></span>
+              <div>
+                <h3 id="plist-title" class="sr">Играю сейчас</h3>
+                <p id="plist-subtitle" class="label muted"></p>
+              </div>
+              <button id="btn-plist-sort" type="button" title="Сменить порядок" class="link"><i data-lucide="arrow-up-down" class="icon"></i><span id="plist-sort-label">По порядку</span></button>
+              <button id="btn-plist-add" type="button" class="btn-2 hidden"><i data-lucide="plus" class="icon"></i>Добавить игру</button>
+            </div>
+            <div id="profile-list-grid" class="p-list"></div>
           </div>
         </div>
       </section>

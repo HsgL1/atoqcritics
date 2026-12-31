@@ -44,20 +44,18 @@
           document.body.style.width = '';
           window.scrollTo(0, lockedScrollY);
         }
-      }, 190);
+      }, 160);
     }
 
     function showToast(msg) {
       const box = document.getElementById('toast-container');
       const el = document.createElement('div');
-      el.className = 'liquid-glass-strong anim-card px-4 py-2.5 rounded-2xl text-xs sm:text-sm text-white border border-[#d9ff00]/35 flex items-center gap-2 pointer-events-auto';
-      el.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#d9ff00]"></span><span>${esc(msg)}</span>`;
+      el.className = 'toast glass anim-popover';
+      el.innerHTML = `<span>${esc(msg)}</span>`;
       box.appendChild(el);
       setTimeout(() => {
-        el.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(8px)';
-        setTimeout(() => el.remove(), 260);
+        el.classList.add('toast-out');
+        setTimeout(() => el.remove(), 170);
       }, 2400);
     }
 
@@ -69,5 +67,51 @@
         el.classList.add('hidden');
         const ring = el.querySelector('.boot-ring-smooth');
         if (ring) ring.style.animation = 'none';
-      }, 370);
+      }, 260);
     }
+
+    // Пока открыто окно, страница под ним не ловит фокус. После закрытия фокус возвращается на место.
+    (function guardWindows() {
+      const outer = ['review-modal', 'admin-modal', 'meta-modal', 'logout-modal'].map(id => document.getElementById(id));
+      const game = document.getElementById('game-modal');
+      const under = [...document.querySelectorAll('#app-shell > header, #app-shell > main, #mobile-bottom-nav, #notif-panel')];
+      const isOpen = el => !el.classList.contains('hidden');
+      const stack = []; // открытые окна и то, что было в фокусе перед каждым
+
+      function sync() {
+        const outerOpen = outer.some(isOpen);
+        under.forEach(el => { el.inert = outerOpen || isOpen(game); });
+        game.inert = outerOpen;
+        [game, ...outer].forEach(el => {
+          const at = stack.findIndex(x => x.el === el);
+          if (isOpen(el) && at < 0) {
+            stack.push({ el, back: lastFocus });
+            const panel = el.firstElementChild;
+            if (!panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
+          } else if (!isOpen(el) && at >= 0) {
+            const [{ back }] = stack.splice(at, 1);
+            if (back && back.isConnected && back.offsetParent) back.focus({ preventScroll: true });
+          }
+        });
+      }
+
+      let lastFocus = null;
+      document.addEventListener('focusin', e => { lastFocus = e.target; });
+      const watch = new MutationObserver(sync);
+      [game, ...outer].forEach(el => watch.observe(el, { attributes: true, attributeFilter: ['class'] }));
+
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !stack.length) return;
+        const { el } = stack[stack.length - 1];
+        if (el.id === 'meta-modal') closeMetaModal();
+        else if (el.id === 'game-modal') closeGameWindow();
+        else if (el.id !== 'review-modal') el.classList.add('hidden');
+      });
+    })();
+
+    // Тень под верхним меню появляется, только когда страница прокручена
+    (function setupHeaderShadow() {
+      const mark = () => { if (!isScrollLocked) document.documentElement.classList.toggle('scrolled', window.scrollY > 16); };
+      window.addEventListener('scroll', mark, { passive: true });
+      mark();
+    })();

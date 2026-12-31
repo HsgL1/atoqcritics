@@ -89,7 +89,7 @@
 
         ghostEl = card.cloneNode(true);
         ghostEl.removeAttribute('data-list-card-id');
-        ghostEl.classList.remove('anim-game-item', 'plist-card-selected', 'hover:-translate-y-1');
+        ghostEl.classList.remove('plist-card-selected');
         ghostEl.classList.add('plist-drag-ghost');
         ghostEl.style.width = rect.width + 'px';
         ghostEl.style.height = rect.height + 'px';
@@ -244,8 +244,8 @@
       editingReviewId = null;
       modalMode = profileSubTab === 'playing' ? 'list_playing' : 'list_want';
       document.getElementById('modal-title').textContent = profileSubTab === 'playing' ? 'Добавить в «Играю»' : 'Добавить в «Хочу поиграть»';
-      document.getElementById('modal-subtitle').textContent = 'Выберите игру из Steam, вашей библиотеки или добавьте стороннюю игру';
-      document.getElementById('btn-start-custom-review').textContent = profileSubTab === 'playing' ? '+ Добавить в «Играю»' : '+ Добавить в «Хочу поиграть»';
+      document.getElementById('modal-subtitle').textContent = 'Игра из Steam, из твоей библиотеки или своя';
+      document.getElementById('btn-start-custom-review').textContent = profileSubTab === 'playing' ? 'Добавить в «Играю»' : 'Добавить в «Хочу поиграть»';
       document.getElementById('custom-game-title').value = '';
       document.getElementById('custom-game-url').value = '';
       document.getElementById('custom-game-file').value = '';

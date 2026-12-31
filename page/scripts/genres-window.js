@@ -26,7 +26,7 @@
       if (ocInp) { ocInp.value = ext.ocScore ?? ''; ocInp.dataset.orig = String(ext.ocScore ?? ''); }
       renderMetaModal();
       document.getElementById('meta-modal').classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
+      paintIcons();
     }
 
     function closeMetaModal() {
@@ -39,34 +39,19 @@
       const steamGenres = (metaModalGame.genres || []).filter(g => g !== 'Сторонняя игра' && !metaEditGenres.some(x => x.toLowerCase() === g.toLowerCase()));
       const steamLabels = (metaModalGame.labels || []).filter(l => !metaEditLabels.some(x => x.toLowerCase() === l.toLowerCase()));
 
-      document.getElementById('meta-current-genres').innerHTML = [
-        ...steamGenres.map(g => `<span class="px-2.5 py-1 rounded-full text-xs bg-[#66c0f4]/10 border border-[#66c0f4]/25 text-[#9bd6f9]/85">${esc(g)} <span class="text-[10px] opacity-60">Steam</span></span>`),
-        ...metaEditGenres.map((g, i) => `<button type="button" data-rm-genre="${i}" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#66c0f4]/22 border border-[#66c0f4]/55 text-white flex items-center gap-1 cursor-pointer">${esc(g)} <span class="text-[10px]">✕</span></button>`)
-      ].join('') || '<span class="text-xs text-slate-400">Жанры пока не указаны</span>';
+      const fromSteam = x => `<span class="chip chip-steam" title="Пришло из Steam">${esc(x)}</span>`;
+      const own = (attr, x, i, prefix = '') => `<button type="button" ${attr}="${i}" class="chip" title="Убрать">${prefix}${esc(x)}<i data-lucide="x" class="icon"></i></button>`;
+      const quick = (attr, x, has) => `<button type="button" ${attr}="${esc(x)}" class="flt"${has ? ' disabled' : ''}>${esc(x)}</button>`;
+      const same = (list, x) => list.some(y => y.toLowerCase() === x.toLowerCase());
 
-      document.getElementById('meta-current-labels').innerHTML = [
-        ...steamLabels.map(l => `<span class="px-2.5 py-1 rounded-full text-xs bg-[#38e8b0]/[0.08] border border-[#38e8b0]/25 text-[#a9f5dd]/90">${esc(l)} <span class="text-[10px] opacity-60">Steam</span></span>`),
-        ...metaEditLabels.map((l, i) => `<button type="button" data-rm-label="${i}" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#38e8b0]/20 border border-[#38e8b0]/55 text-white flex items-center gap-1 cursor-pointer">${esc(l)} <span class="text-[10px]">✕</span></button>`)
-      ].join('') || '<span class="text-xs text-slate-400">Метки пока не указаны</span>';
+      document.getElementById('meta-current-genres').innerHTML = [...steamGenres.map(fromSteam), ...metaEditGenres.map((g, i) => own('data-rm-genre', g, i))].join('') || '<span class="soft">Жанров пока нет</span>';
+      document.getElementById('meta-current-labels').innerHTML = [...steamLabels.map(fromSteam), ...metaEditLabels.map((l, i) => own('data-rm-label', l, i))].join('') || '<span class="soft">Меток пока нет</span>';
+      document.getElementById('meta-current-tags').innerHTML = metaEditTags.map((t, i) => own('data-rm-tag', t, i, '#')).join('') || '<span class="soft">Своих тегов пока нет</span>';
 
-      document.getElementById('meta-current-tags').innerHTML = metaEditTags.length
-        ? metaEditTags.map((t, i) => `<button type="button" data-rm-tag="${i}" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#d9ff00]/18 border border-[#d9ff00]/55 text-[#eaff66] flex items-center gap-1 cursor-pointer">#${esc(t)} <span class="text-[10px]">✕</span></button>`).join('')
-        : '<span class="text-xs text-slate-400">Пользовательские теги пока не добавлены</span>';
-
-      document.getElementById('meta-quick-genres').innerHTML = QUICK_GENRES.map(g => {
-        const has = metaEditGenres.some(x => x.toLowerCase() === g.toLowerCase()) || steamGenres.some(x => x.toLowerCase() === g.toLowerCase());
-        return `<button type="button" data-q-genre="${esc(g)}" class="px-2.5 py-1 rounded-full text-[11px] border transition cursor-pointer ${has ? 'opacity-40 border-white/10 text-slate-400' : 'bg-white/[0.04] hover:bg-[#66c0f4]/20 border-white/12 text-slate-300 hover:text-white'}">+ ${esc(g)}</button>`;
-      }).join('');
-
-      document.getElementById('meta-quick-labels').innerHTML = QUICK_LABELS.map(l => {
-        const has = metaEditLabels.some(x => x.toLowerCase() === l.toLowerCase()) || steamLabels.some(x => x.toLowerCase() === l.toLowerCase());
-        return `<button type="button" data-q-label="${esc(l)}" class="px-2.5 py-1 rounded-full text-[11px] border transition cursor-pointer ${has ? 'opacity-40 border-white/10 text-slate-400' : 'bg-white/[0.04] hover:bg-[#38e8b0]/18 border-white/12 text-slate-300 hover:text-[#9ef5d8]'}">+ ${esc(l)}</button>`;
-      }).join('');
-
-      document.getElementById('meta-quick-tags').innerHTML = QUICK_TAGS.map(t => {
-        const has = metaEditTags.some(x => x.toLowerCase() === t.toLowerCase());
-        return `<button type="button" data-q-tag="${esc(t)}" class="px-2.5 py-1 rounded-full text-[11px] border transition cursor-pointer ${has ? 'opacity-40 border-white/10 text-slate-400' : 'bg-white/[0.04] hover:bg-[#d9ff00]/18 border-white/12 text-slate-300 hover:text-[#eaff66]'}">+ ${esc(t)}</button>`;
-      }).join('');
+      document.getElementById('meta-quick-genres').innerHTML = QUICK_GENRES.map(g => quick('data-q-genre', g, same(metaEditGenres, g) || same(steamGenres, g))).join('');
+      document.getElementById('meta-quick-labels').innerHTML = QUICK_LABELS.map(l => quick('data-q-label', l, same(metaEditLabels, l) || same(steamLabels, l))).join('');
+      document.getElementById('meta-quick-tags').innerHTML = QUICK_TAGS.map(t => quick('data-q-tag', t, same(metaEditTags, t))).join('');
+      paintIcons();
     }
 
     function addMetaGenre(val) {
@@ -143,7 +128,7 @@
       if (!metaModalGame) return;
       const b = document.getElementById('btn-meta-refresh-ratings');
       b.disabled = true;
-      b.textContent = 'Загрузка...';
+      b.textContent = 'Загружаю…';
       try {
         const r = await fetch('/api/games/ratings/refresh', {
           method: 'POST',
@@ -159,22 +144,22 @@
           if (mcInp) { mcInp.value = rt.mcScore ?? ''; mcInp.dataset.orig = String(rt.mcScore ?? ''); }
           if (ocInp) { ocInp.value = rt.ocScore ?? ''; ocInp.dataset.orig = String(rt.ocScore ?? ''); }
           renderApp(false);
-          showToast((rt.mcScore != null || rt.ocScore != null) ? 'Рейтинги критиков обновлены' : 'Оценки на MC/OC не найдены — можно указать вручную');
+          showToast((rt.mcScore != null || rt.ocScore != null) ? 'Оценки критиков обновлены' : 'Критики эту игру не оценили. Можно вписать вручную.');
         } else {
-          showToast('Не удалось обновить рейтинги');
+          showToast('Оценки критиков не обновились. Попробуй позже.');
         }
       } catch {
-        showToast('Ошибка сети');
+        showToast('Нет связи с сайтом. Попробуй ещё раз.');
       } finally {
         b.disabled = false;
-        b.textContent = '🔄 Подтянуть авто';
+        b.textContent = 'Подтянуть заново';
       }
     };
     document.getElementById('btn-save-meta-modal').onclick = async () => {
       if (!metaModalGame) return;
       const btn = document.getElementById('btn-save-meta-modal');
       btn.disabled = true;
-      btn.textContent = 'Сохранение...';
+      btn.textContent = 'Сохраняю…';
       try {
         const r = await fetch('/api/games/meta', {
           method: 'POST',
@@ -198,9 +183,9 @@
           if (d && d.reviews) reviews = d.reviews;
           closeMetaModal();
           renderGamesCatalog(false);
-          showToast('Жанры и метки сохранены!');
+          showToast('Жанры и метки сохранены');
         } else {
-          showToast('Не удалось сохранить');
+          showToast('Не сохранилось. Попробуй ещё раз.');
         }
       } finally {
         btn.disabled = false;
