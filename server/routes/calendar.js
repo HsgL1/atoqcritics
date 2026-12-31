@@ -23,6 +23,8 @@ const handle = (work, fallback) => async (req, res) => {
     await work(req, res);
   } catch (err) {
     if (err instanceof Refusal) return res.status(err.status).json({ error: err.message });
+    // Игру убрали в тот самый миг, когда её отмечали
+    if (err.code === '23503') return res.status(404).json({ error: 'Этой игры в календаре уже нет' });
     console.error('Календарь:', err.message);
     res.status(500).json({ error: fallback });
   }
@@ -34,7 +36,7 @@ async function answerChanged(res, status, extra) {
   res.status(status).json({ ...extra, ...(await fetchCalendar()) });
 }
 
-const cleanText = (value, max) => String(value === undefined || value === null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
+const cleanText = (value, max) => String(typeof value === 'string' || typeof value === 'number' ? value : '').replace(/[\s\u0000]+/g, ' ').trim().slice(0, max);
 
 const PERIODS = {
   day: /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/,
@@ -47,9 +49,18 @@ function readOwnRelease(value) {
   const kind = value && value.kind;
   if (kind === 'tba') return { kind, period: null };
   const period = String((value && value.period) || '');
-  if (!Object.hasOwn(PERIODS, String(kind)) || !PERIODS[kind].test(period)) throw new Refusal(400, 'Укажи дату выхода или выбери «Неизвестно»');
+  if (typeof kind !== 'string' || !Object.hasOwn(PERIODS, kind) || !PERIODS[kind].test(period)) throw new Refusal(400, 'Укажи дату выхода или выбери «Неизвестно»');
   if (kind === 'day' && new Date(period + 'T00:00:00Z').toISOString().slice(0, 10) !== period) throw new Refusal(400, 'Такого дня в календаре нет');
   return { kind, period };
+}
+
+// Срок уже прошёл даже там, где день кончается позже всех
+function isPast({ kind, period }) {
+  const today = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString();
+  if (kind === 'day') return period < today.slice(0, 10);
+  if (kind === 'month') return period < today.slice(0, 7);
+  if (kind === 'quarter') return period < `${today.slice(0, 4)}-Q${Math.ceil(Number(today.slice(5, 7)) / 3)}`;
+  return kind === 'year' && period < today.slice(0, 4);
 }
 
 function readMeetup(body) {
@@ -70,7 +81,7 @@ router.get('/api/calendar', requireAuth, handle(async (req, res) => {
 
 router.get('/api/calendar/upcoming', requireAuth, async (req, res) => {
   const term = cleanText(req.query.q, 80);
-  const page = Math.max(1, Math.min(25, Math.trunc(Number(req.query.page)) || 1));
+  const page = Math.max(1, Math.min(25, parseInt(cleanText(req.query.page, 5), 10) || 1));
   try {
     res.json(term.length >= 2 ? await searchUpcoming(term) : await popularUpcoming(page));
   } catch (err) {
@@ -95,6 +106,7 @@ async function addOwnGame(body) {
   const title = cleanText(body.title, 120);
   if (!title) throw new Refusal(400, 'Впиши название игры');
   const release = readOwnRelease(body.release);
+  if (isPast(release)) throw new Refusal(400, 'Эта дата уже прошла, проверь её');
   const key = 'own_' + title.toLowerCase();
   // Такая же игра уже ждёт в календаре: дату, которую поставили раньше, не трогаем
   await pool.query(`
@@ -114,7 +126,7 @@ router.post('/api/calendar/waits', requireAuth, handle(async (req, res) => {
   let key;
   const appId = Number(body.appId);
   if (body.key) {
-    key = String(body.key);
+    key = cleanText(body.key, 200);
     const { rows } = await pool.query('SELECT 1 FROM calendar_games WHERE game_key = $1', [key]);
     if (!rows[0]) throw new Refusal(404, 'Этой игры в календаре уже нет');
   } else if (appId) {
@@ -128,14 +140,26 @@ router.post('/api/calendar/waits', requireAuth, handle(async (req, res) => {
 }, 'Не удалось добавить игру'));
 
 router.delete('/api/calendar/waits/:key', requireAuth, handle(async (req, res) => {
-  const key = String(req.params.key);
-  await pool.query('DELETE FROM calendar_waits WHERE game_key = $1 AND user_steam_id = $2', [key, req.user.steam_id]);
-  await pool.query('DELETE FROM calendar_games g WHERE g.game_key = $1 AND NOT EXISTS (SELECT 1 FROM calendar_waits w WHERE w.game_key = g.game_key)', [key]);
+  const key = cleanText(req.params.key, 200);
+  // Игра держится, пока её отметку снимают: иначе пропала бы отметка того, кто нажал «Жду» в эту же секунду
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    await db.query('SELECT 1 FROM calendar_games WHERE game_key = $1 FOR UPDATE', [key]);
+    await db.query('DELETE FROM calendar_waits WHERE game_key = $1 AND user_steam_id = $2', [key, req.user.steam_id]);
+    await db.query('DELETE FROM calendar_games g WHERE g.game_key = $1 AND NOT EXISTS (SELECT 1 FROM calendar_waits w WHERE w.game_key = g.game_key)', [key]);
+    await db.query('COMMIT');
+  } catch (err) {
+    await db.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    db.release();
+  }
   await answerChanged(res, 200, { ok: true });
 }, 'Не удалось убрать игру'));
 
 router.put('/api/calendar/games/:key', requireAuth, handle(async (req, res) => {
-  const key = String(req.params.key);
+  const key = cleanText(req.params.key, 200);
   const { rows } = await pool.query(`
     SELECT g.app_id, EXISTS (SELECT 1 FROM calendar_waits w WHERE w.game_key = g.game_key AND w.user_steam_id = $2) AS mine
     FROM calendar_games g WHERE g.game_key = $1
@@ -176,7 +200,7 @@ router.post('/api/calendar/meetups', requireAuth, handle(async (req, res) => {
 }, 'Не удалось сохранить встречу'));
 
 async function findMeetup(id) {
-  const { rows } = await pool.query('SELECT author_steam_id FROM calendar_meetups WHERE id = $1', [String(id)]);
+  const { rows } = await pool.query('SELECT author_steam_id FROM calendar_meetups WHERE id = $1', [cleanText(id, 60)]);
   if (!rows[0]) throw new Refusal(404, 'Этой встречи уже нет');
   return rows[0].author_steam_id;
 }

@@ -140,7 +140,13 @@ async function initDb() {
       paused_until BIGINT NOT NULL DEFAULT 0
     );
   `);
-  // Календарь: игра одна на всех, а ждут её разные люди
+  await createCalendarTables().catch(err => console.error('Таблицы календаря не созданы:', err.message));
+  console.log('Облачная база PostgreSQL подключена и таблицы готовы.');
+  return true;
+}
+
+// Календарь: игра одна на всех, а ждут её разные люди. Без него сайт всё равно открывается.
+async function createCalendarTables() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS calendar_games (
       game_key TEXT PRIMARY KEY,
@@ -181,8 +187,6 @@ async function initDb() {
     ALTER TABLE calendar_birthdays ENABLE ROW LEVEL SECURITY;
     ALTER TABLE calendar_meetups ENABLE ROW LEVEL SECURITY;
   `);
-  console.log('Облачная база PostgreSQL подключена и таблицы готовы.');
-  return true;
 }
 
 module.exports = { initDb };

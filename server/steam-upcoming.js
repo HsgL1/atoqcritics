@@ -7,6 +7,7 @@ const DLC = 4;
 const PAGE_SIZE = 20;
 const POPULAR_TTL_MS = 60 * 60 * 1000;
 const SEARCH_TTL_MS = 10 * 60 * 1000;
+const RETRY_AFTER_MS = 5 * 60 * 1000;
 const MAX_CACHED = 200;
 
 async function askSteam(url) {
@@ -80,7 +81,11 @@ async function remember(key, ttl, load) {
     if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value);
     return data;
   } catch (err) {
-    if (hit) return hit.data;
+    // Steam молчит: прежний список послужит ещё немного, чтобы не ждать ответа при каждом заходе
+    if (hit) {
+      hit.ts = Date.now() - ttl + RETRY_AFTER_MS;
+      return hit.data;
+    }
     throw err;
   }
 }

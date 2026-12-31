@@ -2,6 +2,7 @@
     let calData = null;            // последний ответ сервера
     let calError = '';
     let calLoading = null;
+    let calChanges = 0;            // сколько перемен отправлено с этой страницы
     let calVisible = false;        // вкладка сейчас на экране
     let calPerson = null;          // чей список выбран, null: все
     let calMonth = '';             // месяц в сетке, 'ГГГГ-ММ'
@@ -18,6 +19,7 @@
 
     // Запрос к календарю. Ошибка всегда приходит текстом, который можно показать.
     async function calApi(method, path, body) {
+      if (method !== 'GET') calChanges++;
       let r;
       try {
         r = await fetch('/api/calendar' + path, {
@@ -46,9 +48,14 @@
       calLoading = (async () => {
         try {
           // Пока сервер не узнал человека, он может ещё просыпаться: тогда ждём его дольше
-          const r = await fetchWhenAwake('/api/calendar', snapshotAllowed ? 2 : 40);
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(d.error || 'Календарь не загрузился.');
+          let d, before;
+          do {
+            // Пока шёл ответ, здесь что-то поменяли: он уже устарел, спрашиваем заново
+            before = calChanges;
+            const r = await fetchWhenAwake('/api/calendar', snapshotAllowed ? 2 : 40);
+            d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || 'Календарь не загрузился.');
+          } while (before !== calChanges);
           calTake(d);
         } catch (err) {
           // Старый календарь на экране лучше ошибки
@@ -207,7 +214,7 @@
       return `
       <li class="cal-t">
         ${headerImg(g.appId, g.title, g.img)}
-        <div class="cal-t-t"><h4 class="label">${calTitle(g)}</h4>${text ? `<p class="label-sm muted">${esc(text)}</p>` : ''}${calDateLink(g)}</div>
+        <div class="cal-t-t"><h3 class="label">${calTitle(g)}</h3>${text ? `<p class="label-sm muted">${esc(text)}</p>` : ''}${calDateLink(g)}</div>
         ${calWaiters(g, 3)}
         ${calToggleBtn(g, true)}
       </li>`;

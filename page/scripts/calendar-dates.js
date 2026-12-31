@@ -100,7 +100,7 @@
       periods.forEach(list => list.sort(byLove));
 
       // Главная игра: ближайшая с точным днём. Если точных дат нет, та, которую ждёт больше всего людей.
-      const hero = exact[0] || [...periods.values(), ...[...months.values()].map(m => m.vague), undated].flat().sort(byLove)[0] || null;
+      const hero = exact[0] || [...periods.values(), ...[...months.values()].map(m => m.vague), undated.filter(g => !g.missed)].flat().sort(byLove)[0] || null;
       exact.forEach(g => { if (g !== hero) dayOf(g.day).games.push(g); });
       if (hero && !hero.day) {
         const drop = list => { const at = list.indexOf(hero); if (at >= 0) list.splice(at, 1); };

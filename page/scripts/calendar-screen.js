@@ -23,7 +23,7 @@
       const mine = calData && calData.birthdays.find(b => calIsMe(b.userId));
       const btn = document.getElementById('btn-cal-bday');
       const text = mine ? `${mine.day} ${CAL_MONTHS_OF[mine.month - 1]}` : '';
-      const html = mine ? `<i data-lucide="cake" class="icon"></i>${text}` : '<span class="cal-long">Мой день рождения</span><span class="phone-only">День рождения</span>';
+      const html = mine ? `<i data-lucide="cake" class="icon"></i>${text}` : '<span class="cal-long">Мой день рождения</span><span class="phone-only">Мой ДР</span>';
       if (btn._html !== html) { btn.innerHTML = html; btn._html = html; }
       btn.setAttribute('aria-label', mine ? `Мой день рождения: ${text}, изменить` : 'Мой день рождения');
       ['btn-cal-add', 'btn-cal-meet', 'btn-cal-bday', 'btn-cal-month'].forEach(id => { document.getElementById(id).disabled = !calData; });
@@ -61,7 +61,7 @@
       }
       if (out.length) {
         blocks.push({ id: 'out', html: `<section id="cal-out" class="cal-out" tabindex="-1"><h2 class="h-md">Уже вышли</h2><ul>${out.map(g => `
-          <li>${headerImg(g.appId, g.title, g.img)}<div><h3 class="title">${calTitle(g)}</h3><p class="label muted">${g.day ? calDayText(g.day) : calReleaseText(g.release)}</p></div>${calWaiters(g, 3)}${g.waiters.includes(currentUser.steam_id) ? `<button type="button" class="link" data-cal-want="${esc(g.key)}" aria-label="Убрать из своего списка: ${esc(g.title)}">Убрать</button>` : ''}</li>`).join('')}</ul></section>` });
+          <li>${headerImg(g.appId, g.title, g.img)}<div><h3 class="title">${calTitle(g)}</h3>${g.day ? `<p class="label muted">${calDayText(g.day)}</p>` : ''}</div>${calWaiters(g, 3)}${g.waiters.includes(currentUser.steam_id) ? `<button type="button" class="link" data-cal-want="${esc(g.key)}" aria-label="Убрать из своего списка: ${esc(g.title)}">Убрать</button>` : ''}</li>`).join('')}</ul></section>` });
       }
       return blocks;
     }
@@ -115,7 +115,7 @@
       const add = '<button type="button" class="btn-2" data-cal-add-open aria-haspopup="dialog"><i data-lucide="plus" class="icon"></i>Выбрать игру</button>';
       let lead = [];
       if (view.hero) lead = [{ id: 'lead', html: calLead(view.hero) }];
-      else if (!view.late.length && !view.out.length) {
+      else if (!view.late.length && !view.out.length && !view.undated.length) {
         const none = (head, text) => [{ id: 'none', html: `<div class="empty cal-none"><p class="h-md">${head}</p><p class="soft">${text}</p>${add}</div>` }];
         if (!calPerson) lead = none('Здесь будут игры, которые вы ждёте', 'Выбери их из списка будущих игр Steam: даты и обратный отсчёт подтянутся сами.');
         else if (meOpen) lead = none('Здесь будут игры, которые ты ждёшь', 'Выбери первую из списка будущих игр Steam.');

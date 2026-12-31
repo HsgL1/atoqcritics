@@ -64,7 +64,8 @@
         gamesCatFilter = ['weak', 'ok', 'great', 'master'].includes(cat) ? cat : 'all';
       } else if (hash === '#calendar' || hash.startsWith('#calendar/')) {
         activeView = 'calendar';
-        calPerson = decodeURIComponent(hash.slice('#calendar/'.length)) || null;
+        const who = hash.slice('#calendar/'.length);
+        calPerson = /^\d+$/.test(who) ? who : null;
       } else if (hash === '#profile') {
         activeView = 'profile';
         profileUserId = currentUser.steam_id;

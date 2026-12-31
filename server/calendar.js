@@ -8,6 +8,7 @@ const CHECK_EVERY_MS = 6 * HOUR_MS;
 const CHECK_DUE_EVERY_MS = 20 * 60 * 1000; // день выхода настал, а Steam ещё не выпустил
 const MEETUP_KEPT_MS = 12 * HOUR_MS;
 const BATCH = 50;
+const RETRY_AFTER_MS = 5 * 60 * 1000; // пауза, если Steam не ответил
 
 const releaseOf = r => ({ kind: r.release_kind, at: r.release_at === null ? null : Number(r.release_at), period: r.release_period });
 
@@ -70,10 +71,16 @@ async function saveSteamGame(g) {
 }
 
 let refreshing = null;
+let pausedUntil = 0;
 
 // Сверяет со Steam игры, которые давно не проверялись. Если Steam молчит, остаются прежние даты.
 function refreshCalendarGames() {
-  if (!refreshing) refreshing = refreshNow().catch(err => console.warn('Календарь: даты не обновились:', err.message)).finally(() => { refreshing = null; });
+  if (!refreshing && Date.now() >= pausedUntil) {
+    refreshing = refreshNow().catch(err => {
+      pausedUntil = Date.now() + RETRY_AFTER_MS;
+      console.warn('Календарь: даты не обновились:', err.message);
+    }).finally(() => { refreshing = null; });
+  }
   return refreshing;
 }
 
@@ -96,8 +103,14 @@ async function refreshNow() {
         await pool.query('UPDATE calendar_games SET checked_at = $1 WHERE game_key = $2', [now, r.game_key]);
         continue;
       }
+      // Steam пишет «вышла», но не говорит когда: остаётся день, который был известен
+      if (g.released && g.release.kind === 'tba') g.release = releaseOf(r);
       if (JSON.stringify([r.title, r.released, releaseOf(r)]) !== JSON.stringify([g.title, g.released, g.release])) changed = true;
-      await saveSteamGame(g);
+      await pool.query(`
+        UPDATE calendar_games SET title = $2, img = COALESCE(NULLIF($3, ''), img), is_dlc = $4,
+          release_kind = $5, release_at = $6, release_period = $7, released = $8, checked_at = $9
+        WHERE game_key = $1
+      `, [r.game_key, g.title, g.img, g.isDlc, g.release.kind, g.release.at, g.release.period, g.released, now]);
     }
   }
   if (changed) calendarChanged();

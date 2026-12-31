@@ -104,13 +104,15 @@
     // ===== ДЕНЬ РОЖДЕНИЯ =====
     const CAL_MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
     function fillCalBirthday(day, month) {
-      const days = Array.from({ length: CAL_MONTH_DAYS[month - 1] }, (_, i) => [i + 1, i + 1]);
-      document.getElementById('cal-bday-day').innerHTML = calOptions(days, Math.min(day, days.length));
-      document.getElementById('cal-bday-month').innerHTML = calOptions(CAL_MONTHS_OF.map((m, i) => [i + 1, m]), month);
+      const max = month ? CAL_MONTH_DAYS[month - 1] : 31;
+      const empty = value => (value ? [] : [['', 'Выбери']]);
+      const days = Array.from({ length: max }, (_, i) => [i + 1, i + 1]);
+      document.getElementById('cal-bday-day').innerHTML = calOptions([...empty(day), ...days], Math.min(day, max) || '');
+      document.getElementById('cal-bday-month').innerHTML = calOptions([...empty(month), ...CAL_MONTHS_OF.map((m, i) => [i + 1, m])], month || '');
     }
     function openCalBirthday() {
       const mine = calData.birthdays.find(b => calIsMe(b.userId));
-      fillCalBirthday(mine ? mine.day : 1, mine ? mine.month : 1);
+      fillCalBirthday(mine ? mine.day : 0, mine ? mine.month : 0);
       document.getElementById('btn-cal-bday-del').classList.toggle('hidden', !mine);
       showCalWindow('cal-bday-modal');
     }
@@ -120,7 +122,10 @@
     document.querySelector('#cal-bday-modal form').onsubmit = async e => {
       e.preventDefault();
       const body = { day: Number(document.getElementById('cal-bday-day').value), month: Number(document.getElementById('cal-bday-month').value) };
-      if (await calSave(document.getElementById('cal-bday-modal'), () => calApi('PUT', '/birthday', body))) { closeCalWindow(); showToast('День рождения в календаре'); }
+      if (await calSave(document.getElementById('cal-bday-modal'), async () => {
+        if (!body.day || !body.month) throw new Error('Выбери день и месяц.');
+        return calApi('PUT', '/birthday', body);
+      })) { closeCalWindow(); showToast('День рождения в календаре'); }
     };
     document.getElementById('btn-cal-bday-del').onclick = async () => {
       if (await calSave(document.getElementById('cal-bday-modal'), () => calApi('DELETE', '/birthday'))) { closeCalWindow(); showToast('День рождения убран'); }

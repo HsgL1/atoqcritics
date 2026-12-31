@@ -12,6 +12,9 @@ const { refreshCalendarGames } = require('./server/calendar');
 
 const HOUR_MS = 60 * 60 * 1000;
 
+// Ошибка в одном запросе не должна останавливать весь сайт.
+process.on('unhandledRejection', err => console.error('Необработанная ошибка:', err));
+
 const app = express();
 app.set('trust proxy', 1);
 // Marks answers of this server, so the page and its service worker can tell them

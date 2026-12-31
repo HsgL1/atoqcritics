@@ -958,13 +958,16 @@
       .cal-page > .cal-side { position: static; width: 100%; max-width: 400px; margin-top: var(--space-lg); display: none; }
       .cal-page > .cal-side.is-open:not(.is-off) { display: block; }
     }
+    @media (max-width: 359px) { .cal-acts .link .icon { display: none; } }
     @media (max-width: 639px) {
       .cal-top { padding-top: 0; gap: var(--space-sm); }
       .cal-top .display { margin-right: auto; }
       .cal-people { order: 1; flex-wrap: nowrap; overflow-x: auto; width: calc(100% + 2 * var(--space-margin)); margin-inline: calc(-1 * var(--space-margin)); padding-inline: var(--space-margin); scrollbar-width: none; }
       .cal-people .flt { flex: none; } .cal-people .cal-p-more { display: inline-flex; } .cal-p-all { display: none; }
       .cal-acts { order: 2; width: 100%; margin: 0; justify-content: space-between; gap: var(--space-ctl); }
-      .cal-acts .btn-2 .icon, .cal-long { display: none; }
+      .cal-long { display: none; }
+      .cal-acts .link, .cal-acts .btn-2 { gap: var(--space-xs); }
+      .cal-acts .btn-2 { padding-inline: var(--space-ctl); }
       .cal-lead { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); margin-block: var(--space-xl) var(--space-xl); padding: 0; }
       .cal-lead-art { margin-right: var(--space-lg); }
       .cal-lead-art .film { inset: 60% calc(-1 * var(--space-lg)) calc(-1 * var(--space-ctl)) calc(-1 * var(--space-margin)); }
