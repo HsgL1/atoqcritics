@@ -140,6 +140,47 @@ async function initDb() {
       paused_until BIGINT NOT NULL DEFAULT 0
     );
   `);
+  // Календарь: игра одна на всех, а ждут её разные люди
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS calendar_games (
+      game_key TEXT PRIMARY KEY,
+      app_id INTEGER NOT NULL DEFAULT 0,
+      title TEXT NOT NULL,
+      img TEXT,
+      is_dlc BOOLEAN NOT NULL DEFAULT FALSE,
+      release_kind TEXT NOT NULL,
+      release_at BIGINT,
+      release_period TEXT,
+      released BOOLEAN NOT NULL DEFAULT FALSE,
+      checked_at BIGINT NOT NULL,
+      created_at BIGINT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS calendar_waits (
+      game_key TEXT NOT NULL REFERENCES calendar_games(game_key) ON DELETE CASCADE,
+      user_steam_id TEXT NOT NULL REFERENCES users(steam_id) ON DELETE CASCADE,
+      created_at BIGINT NOT NULL,
+      PRIMARY KEY (game_key, user_steam_id)
+    );
+    CREATE TABLE IF NOT EXISTS calendar_birthdays (
+      user_steam_id TEXT PRIMARY KEY REFERENCES users(steam_id) ON DELETE CASCADE,
+      day INTEGER NOT NULL,
+      month INTEGER NOT NULL,
+      updated_at BIGINT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS calendar_meetups (
+      id TEXT PRIMARY KEY,
+      author_steam_id TEXT NOT NULL REFERENCES users(steam_id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      note TEXT,
+      starts_at BIGINT NOT NULL,
+      created_at BIGINT NOT NULL
+    );
+    -- Supabase сам открывает новые таблицы наружу через свой API. Сайту этот вход не нужен, поэтому он закрыт.
+    ALTER TABLE calendar_games ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE calendar_waits ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE calendar_birthdays ENABLE ROW LEVEL SECURITY;
+    ALTER TABLE calendar_meetups ENABLE ROW LEVEL SECURITY;
+  `);
   console.log('Облачная база PostgreSQL подключена и таблицы готовы.');
   return true;
 }
