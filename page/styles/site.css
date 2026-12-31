@@ -72,7 +72,7 @@
     /* наверху страницы тени нет, чтобы не пачкать заголовок; появляется при прокрутке */
     html.js:not(.scrolled) .bar { box-shadow: inset 0 1px 0 var(--glass-highlight); }
     .brand { min-width: var(--touch); display: inline-flex; align-items: center; gap: var(--space-sm); min-height: var(--touch); }
-    .brand img { width: 32px; height: 32px; border-radius: var(--r-sm); }
+    .brand img { width: 32px; height: 32px; border-radius: var(--r-md); }
     .wordmark { height: 20px; width: 139px; }
     .wordmark .film { width: 100%; height: 100%; -webkit-mask: var(--wordmark) 0 50% / contain no-repeat; mask: var(--wordmark) 0 50% / contain no-repeat; }
     .tabs { display: flex; gap: var(--space-xs); margin-right: auto; }
@@ -681,7 +681,7 @@
     .gate { position: relative; display: grid; align-items: center; min-height: 100dvh; padding: var(--space-xl) var(--space-margin); }
     .gate-in { display: grid; grid-template-columns: 320px minmax(0, 1fr); align-items: center; gap: calc(2 * var(--space-xl)); width: 100%; max-width: 960px; margin-inline: auto; }
     .gate-art { position: relative; }
-    .gate-art img { position: relative; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-sm); }
+    .gate-art img { position: relative; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: var(--r-lg); }
     .gate-art .film { position: absolute; inset: calc(-1 * var(--space-lg)) 74% calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg)); transform: skewX(-6deg); }
     .gate-body { display: grid; justify-items: start; gap: var(--space-lg); }
     .gate-note { max-width: 44ch; font-size: var(--body-lg); line-height: 1.6; color: var(--on-surface-soft); }
@@ -693,7 +693,7 @@
     .boot { position: fixed; z-index: 80; inset: 0; display: grid; place-items: center; background: var(--background); transition: opacity var(--d-view) var(--ease-exit); }
     .boot-loader-out { opacity: 0; pointer-events: none; }
     .boot-in { display: grid; justify-items: center; gap: var(--space-md); }
-    .boot-logo { border-radius: var(--r-sm); }
+    .boot-logo { border-radius: var(--r-lg); }
     .boot-bar { position: relative; width: 144px; height: 4px; overflow: hidden; background: var(--outline); }
     .boot-ring-smooth { position: absolute; inset: 0; width: 40%; background: var(--neutral); animation: boot-run 1.2s var(--ease-film) infinite alternate; }
     @keyframes boot-run { to { transform: translateX(150%); } }

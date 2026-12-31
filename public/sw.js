@@ -1,5 +1,5 @@
 // v2: the site opens at once from a copy kept on the device while the server is still waking up.
-const CACHE_NAME = 'atoqcritics-shell-v2';
+const CACHE_NAME = 'atoqcritics-shell-v3';
 const STATIC_ASSETS = ['/manifest.json', '/icon-192.png', '/icon-512.png', '/logo.jpg', '/favicon.ico', '/favicon-32x32.png', '/apple-touch-icon.png'];
 // How long to wait for the live page before showing the copy.
 const PAGE_WAIT_MS = 1500;
