@@ -773,3 +773,5 @@
     .lead-none.lead-head { text-indent: 0; }
     .lead-none.lead-text { grid-column: 1 / -1; grid-row: auto; }
     .lead:has(.lead-none) { padding-top: var(--space-xl); row-gap: var(--space-md); }
+    /* профиль без обзоров: полки нет, поэтому отступ под аватаркой держит следующий блок */
+    .p-scores.hidden ~ #profile-taste { padding-top: var(--space-section); }
