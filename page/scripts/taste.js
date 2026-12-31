@@ -115,7 +115,7 @@
         <section class="p-beef go" aria-labelledby="p-beef-h">
           <h2 class="h-md" id="p-beef-h">Главный спор: ${esc(beef.other.gameTitle)}</h2>
           <div class="p-beef-art">
-            ${headerImg(beef.other.appId, beef.other.gameTitle, beef.other.gameImg)}
+            ${headerImg(beef.other.appId, beef.other.gameTitle, beef.other.gameImg, '', true)}
             <span class="p-duel p-duel-a">${avatarImg(currentUser.avatar)}${scoreTag(beef.mine.total, 'tag-lg')}</span>
             <span class="p-duel p-duel-b">${avatarImg(beef.u.avatar)}${scoreTag(beef.other.total, 'tag-lg')}</span>
           </div>

@@ -237,7 +237,7 @@
             <div data-card-actions="${esc(rev.id)}" class="rv-acts-in">${renderCardActionsInner(rev)}</div>
             <div data-card-comments="${esc(rev.id)}">${cOpen ? renderCommentsDrawer(rev) : ''}</div>
           </div>
-          <div class="rv-art"><span class="film" aria-hidden="true"></span>${posterImg(rev.appId, rev.gameTitle, rev.gameImg)}</div>
+          <div class="rv-art"><span class="film" aria-hidden="true"></span>${posterImg(rev.appId, rev.gameTitle, rev.gameImg, '', '240px')}</div>
         </article>`;
     }
 
