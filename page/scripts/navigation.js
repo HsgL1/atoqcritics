@@ -1,4 +1,5 @@
     let isHandlingPopState = false;
+    let linkedGameKey = null;
     let routeHistoryPrimed = false;
 
     function buildCurrentHash() {
@@ -49,12 +50,23 @@
       } catch {}
     }
 
+    function openLinkedGame() {
+      const key = linkedGameKey;
+      linkedGameKey = null;
+      if (key && buildAggregatedGames().some(g => g.key === key)) openGameWindow(key);
+    }
+
     function restoreSavedRoute(explicitHash) {
       let hash = typeof explicitHash === 'string' ? explicitHash : (window.location.hash || '');
       if (!hash) {
         try { hash = localStorage.getItem('atoq_last_route') || ''; } catch {}
       }
-      if (hash === '#feed') {
+      linkedGameKey = null;
+      if (hash.startsWith('#game/')) {
+        // Ссылка на одну игру: окно откроется, когда загрузятся обзоры
+        activeView = 'games';
+        try { linkedGameKey = decodeURIComponent(hash.slice('#game/'.length)); } catch {}
+      } else if (hash === '#feed') {
         activeView = 'feed';
       } else if (hash === '#year') {
         activeView = 'year';
