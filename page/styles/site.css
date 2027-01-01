@@ -221,21 +221,28 @@
     /* лента: поле, колонка текста, обложка */
     .feed-top { display: grid; grid-template-columns: 200px minmax(0, 1fr); column-gap: var(--space-xl); align-items: end; margin-bottom: var(--space-xl); padding-top: var(--space-lg); }
     .feed-top .feed-ctl { max-width: 620px; }
-    .rv { display: grid; grid-template: "side head art" auto "side body art" auto "side acts art" 1fr / 200px minmax(0, 1fr) 232px; column-gap: var(--space-xl); padding-block: var(--space-xl) var(--space-section); }
-    .rv + .rv { border-top: 1px solid var(--outline); }
-    .rv:first-child { padding-top: var(--space-lg); }
-    .rv-side { grid-area: side; }
-    .rv-by { grid-area: by; } .rv-crit { grid-area: crit; padding-top: var(--space-lg); } .rv-body { grid-area: body; padding-top: var(--space-md); } .rv-acts { grid-area: acts; padding-top: var(--space-md); }
-    .rv-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; align-content: start; gap: var(--space-sm) var(--space-lg); }
-    .rv-head .critics { flex: 1 0 100%; }
-    .rv-crit .crit { grid-template-columns: minmax(0, 1fr); gap: var(--space-ctl); }
-    .rv-crit .crit-row { position: relative; }
-    .rv-crit .crit-val { position: absolute; right: 0; top: 0; line-height: 1.2; }
-    .rv-art { align-self: start; grid-area: art; position: relative; justify-self: end; width: 144px; }
-    .rv-art .cover { position: relative; }
+    .rv { position: relative; display: grid; grid-template: "art head crit" auto "art by crit" auto "art body crit" auto "art acts crit" 1fr / 176px minmax(0, 1fr) 240px; column-gap: var(--space-lg); padding-right: var(--space-lg); background: var(--surface-raised); border-radius: var(--r-sm); }
+    .rv + .rv { margin-top: var(--space-lg); }
+    .rv-side { display: contents; }
+    .rv-art { grid-area: art; } .rv-head { grid-area: head; } .rv-by { grid-area: by; } .rv-crit { grid-area: crit; } .rv-body { grid-area: body; } .rv-acts { grid-area: acts; }
+    .rv-by p { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
+    .rv-by b { flex: 1 0 100%; }
+    .rv-head { padding-top: var(--space-lg); }
+    .rv-by, .rv-body { padding-top: var(--space-md); }
+    .rv-acts { align-self: end; padding-block: var(--space-sm) var(--space-ctl); }
+    /* критерии читаются с первого взгляда: балл как на ценнике, полоса в 8px. Четыре строки занимают ту же высоту, что и пять */
+    .rv-crit { align-self: start; height: 264px; padding-block: var(--space-lg); }
+    .rv-crit .crit { height: 100%; grid-template-columns: minmax(0, 1fr); gap: 0; align-content: space-between; }
+    .rv-crit .crit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+    .rv-crit dd { display: contents; }
+    .rv-crit dt { font-size: var(--body-lg); font-weight: 400; color: var(--on-surface); }
+    .rv-crit .crit-val { font: italic 900 var(--score-md)/1 var(--font-display); letter-spacing: -0.02em; }
+    .rv-crit .crit-line { grid-column: 1 / -1; height: 8px; }
+    /* обложка стоит вплотную к краю плашки и едет рядом, пока читаешь длинный обзор */
+    .rv-art { position: sticky; top: 96px; align-self: start; }
+    .rv-art .cover { position: relative; border-radius: var(--r-sm) 0 0 var(--r-sm); }
     .rv-art .film { display: none; }
-    #feed-list .rv:first-child .rv-art { width: 232px; }
-    #feed-list .rv:first-child .rv-art .film { display: block; position: absolute; inset: calc(-1 * var(--space-ctl)) 62% calc(-1 * var(--space-ctl)) calc(-1 * var(--space-ctl)); transform: skewX(-6deg); }
+    #feed-list .rv:first-child .film { display: block; position: absolute; inset: calc(-1 * var(--space-ctl)) 62% calc(-1 * var(--space-ctl)) calc(-1 * var(--space-ctl)); transform: skewX(-6deg); }
 
     @media (max-width: 1023px) {
       .lead { grid-template-rows: auto auto 1fr; padding-bottom: var(--space-section); }
@@ -250,10 +257,13 @@
       .best { grid-column: 1 / span 8; display: block; }
       .best ol { margin-top: var(--space-md); }
       .worst { grid-column: 9 / -1; }
-      .rv-side { display: contents; }
-      .rv { grid-template: "by by art" auto "head head art" 1fr "crit body body" auto "crit acts acts" auto / 152px minmax(0, 1fr) 112px; row-gap: var(--space-md); padding-bottom: var(--space-xl); }
-      .rv-art, #feed-list .rv:first-child .rv-art { width: 112px; }
-      .rv-crit { padding-top: var(--space-md); }
+      .rv { grid-template: "art head" auto "art by" auto "art crit" auto "art body" auto "art acts" 1fr / 176px minmax(0, 1fr); }
+      /* уже 1024px критерий это одна строка: слово, полоса, балл */
+      .rv-crit { height: auto; padding-block: var(--space-md) 0; }
+      .rv-crit .crit { grid-template-columns: auto minmax(0, 1fr) auto; grid-auto-flow: dense; align-items: center; gap: var(--space-sm) var(--space-ctl); }
+      .rv-crit .crit-row { display: contents; }
+      .rv-crit dt { grid-column: 1; line-height: 1.2; } .rv-crit .crit-val { grid-column: 3; text-align: right; }
+      .rv-crit .crit-line { grid-column: 2; margin: 0; }
       .feed-top { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-lg); }
     }
     @media (max-width: 639px) {
@@ -276,10 +286,18 @@
       .who { flex-direction: column; }
       .who li { flex: none; width: calc(var(--w) * 100%); display: flex; }
       .feed-top { padding-top: 0; }
-      .rv { grid-template: "by art" auto "head art" 1fr "body body" auto "crit crit" auto "acts acts" auto / minmax(0, 1fr) 104px; column-gap: var(--space-lg); }
-      #feed-list .rv:first-child .rv-art, .rv-art { width: 104px; }
-      .rv-crit .crit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-ctl) var(--space-lg); }
-      .rv-body, .rv-crit, .rv-acts { padding-top: 0; }
+      .rv { grid-template: "art head" auto "art by" 1fr "crit crit" auto "body body" auto "acts acts" auto / 104px minmax(0, 1fr); column-gap: var(--space-md); padding-right: 0; }
+      .rv-art { position: relative; top: 0; }
+      .rv-art .cover { border-radius: var(--r-sm) 0; }
+      .rv-head { padding: var(--space-md) var(--space-md) 0 0; }
+      .rv-head .h-lg { font-size: var(--headline-md); line-height: 1.15; letter-spacing: -0.01em; }
+      .rv-by { padding: var(--space-ctl) var(--space-md) 0 0; }
+      .rv-by .avatar { width: 24px; height: 24px; }
+      .rv-by p { column-gap: var(--space-ctl); }
+      .rv-crit, .rv-body, .rv-acts { padding-inline: var(--space-md); }
+      .rv-acts .acts { column-gap: var(--space-sm); }
+      /* балл на углу обложки, как в «Играх»: длинное название с ним не сталкивается */
+      .rv-head { position: static; } .rv .rv-head > .tag { position: absolute; z-index: 1; top: 112px; left: 54px; margin: 0; }
     }
     @media (min-width: 1024px) and (max-width: 1199px) { .lead-head { text-indent: 0; } }
     .pick { text-wrap: wrap; }
@@ -469,6 +487,8 @@
     .rv.is-found { outline: 2px solid var(--neutral); outline-offset: var(--space-sm); }
     .rv-head a { padding-block: var(--space-sm); }
     .rv-acts-in { position: relative; }
+    .rv .btn-2 { background: var(--outline); }
+    .rv .btn-2:hover { background: var(--outline-strong); }
     .acts { position: relative; }
     .acts button:hover, .acts button.is-on { color: var(--neutral); }
     .acts button.is-on .icon { fill: var(--outline-strong); }
@@ -554,8 +574,8 @@
     .p-row.p-mute { grid-template-columns: 96px minmax(0, 1fr) auto auto; padding-block: var(--space-sm); }
     .p-row:hover .title { text-decoration: underline; text-underline-offset: 4px; }
     .p-open { border-top: 1px solid var(--outline); padding-bottom: var(--space-lg); }
-    .p-open .rv { padding-block: var(--space-lg) var(--space-sm); }
-    .p-open > .link { margin-left: calc(200px + var(--space-xl)); }
+    .p-open .rv { margin-top: var(--space-lg); }
+    .p-open > .link { margin-left: calc(176px + var(--space-lg)); }
     .p-list-top { display: flex; align-items: center; gap: var(--space-sm) var(--space-md); margin-bottom: var(--space-lg); }
     .p-list-top > div { margin-right: auto; }
     .p-card { display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-ctl); align-content: start; }
