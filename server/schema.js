@@ -140,9 +140,22 @@ async function initDb() {
       paused_until BIGINT NOT NULL DEFAULT 0
     );
   `);
+  await createClientKeysTable().catch(err => console.error('Таблица ключей не создана:', err.message));
   await createCalendarTables().catch(err => console.error('Таблицы календаря не созданы:', err.message));
   console.log('Облачная база PostgreSQL подключена и таблицы готовы.');
   return true;
+}
+
+// Ключи для AToQgram: один на человека, хранится только отпечаток.
+async function createClientKeysTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS client_keys (
+      user_steam_id TEXT PRIMARY KEY REFERENCES users(steam_id) ON DELETE CASCADE,
+      key_hash TEXT NOT NULL UNIQUE,
+      created_at BIGINT NOT NULL
+    );
+    ALTER TABLE client_keys ENABLE ROW LEVEL SECURITY;
+  `);
 }
 
 // Календарь: игра одна на всех, а ждут её разные люди. Без него сайт всё равно открывается.

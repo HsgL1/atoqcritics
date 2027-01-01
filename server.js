@@ -38,6 +38,7 @@ app.use(require('./server/routes/notifications'));
 app.use(require('./server/routes/games'));
 app.use(require('./server/routes/lists'));
 app.use(require('./server/routes/calendar'));
+app.use(require('./server/routes/client'));
 
 // Background work: fills in what is missing at the start, then repeats on a timer.
 function startBackfills() {

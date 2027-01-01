@@ -162,6 +162,7 @@
       } else if (before !== JSON.stringify([users, reviews, userGameLists]) && !isTyping()) {
         renderApp(false);
       }
+      openLinkedGame();
       snapshotAllowed = true;
       saveSnapshot();
       // Fetch Steam library in the background so it doesn't slow down opening the site

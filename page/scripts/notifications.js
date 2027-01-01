@@ -11,6 +11,7 @@
     }
 
     function renderNotifPanel() {
+      document.getElementById('client-key').classList.toggle('hidden', !(currentUser && currentUser.isAdmin));
       const listEl = document.getElementById('notif-list');
       const countEl = document.getElementById('notif-panel-count');
       const unread = notifications.filter(n => !n.isRead).length;

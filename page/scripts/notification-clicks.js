@@ -10,6 +10,35 @@
       fetch('/api/notifications', { method: 'DELETE' }).catch(() => {});
     };
 
+    // Ключ виден один раз: его копируют и вставляют в AToQgram
+    document.getElementById('btn-client-key').onclick = async () => {
+      const button = document.getElementById('btn-client-key');
+      const note = document.getElementById('client-key-note');
+      if (!button.dataset.sure) {
+        button.dataset.sure = '1';
+        button.textContent = 'Сделать новый ключ';
+        note.textContent = 'Прежний ключ перестанет работать.';
+        return;
+      }
+      button.disabled = true;
+      try {
+        const r = await fetch('/api/client-key', { method: 'POST' });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error);
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(data.key);
+          copied = true;
+        } catch {}
+        note.innerHTML = `${copied ? 'Ключ скопирован' : 'Скопируй ключ'}, вставь его в AToQgram: <code>${esc(data.key)}</code>`;
+      } catch (err) {
+        note.textContent = err.message || 'Не получилось, попробуй ещё раз.';
+      }
+      delete button.dataset.sure;
+      button.textContent = 'Ключ для AToQgram';
+      button.disabled = false;
+    };
+
     document.getElementById('notif-panel').onclick = async e => {
       e.stopPropagation();
       const ft = e.target.closest('[data-notif-filter]');
